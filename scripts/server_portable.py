@@ -767,23 +767,18 @@ class CaptureManager:
         seg_p = sdir / "seg_%08d.ts"
 
         # ★ 画质：orig=保持原始分辨率；1080p/720p=降分辨率省资源
-        # ★ 软编码（libx264）时必须大幅降低参数，否则 speed<1 会导致越播越卡
-        is_soft = HW_ENCODER == "libx264"
         quality = (msg.get("quality") or "orig").lower()
         vf_scale = ""
-        if is_soft and quality == "orig":
-            # 软编码 + orig：限制到 1080p 避免卡顿
-            vf_scale = "scale=-2:1080"
-        v_bitrate = "4000k" if is_soft else "12000k"
-        v_maxrate = "5000k" if is_soft else "15000k"
-        v_bufsize = "8000k" if is_soft else "30000k"
-        v_crf = "23" if is_soft else "18"
+        v_bitrate = "12000k"
+        v_maxrate = "15000k"
+        v_bufsize = "30000k"
+        v_crf = "18"
         if quality == "1080p":
             vf_scale = "scale=1920:1080"
-            v_bitrate = "3500k"; v_maxrate = "4500k"; v_bufsize = "8000k"; v_crf = "23"
+            v_bitrate = "4000k"; v_maxrate = "5000k"; v_bufsize = "10000k"; v_crf = "20"
         elif quality == "720p":
             vf_scale = "scale=1280:720"
-            v_bitrate = "2000k"; v_maxrate = "2500k"; v_bufsize = "5000k"; v_crf = "25"
+            v_bitrate = "1800k"; v_maxrate = "2000k"; v_bufsize = "4000k"; v_crf = "23"
         # 捕获路径采用「实时重编码」而非 -c copy：
         # 实时直播流经管道喂入时，分片边界不一定落在关键帧上，copy 无法插入
         # 关键帧会导致首片不可解码 → 黑屏。重编码可强制每 seg_t 秒一个关键帧，
@@ -814,7 +809,7 @@ class CaptureManager:
             elif HW_ENCODER == "h264_amf":
                 a += ["-c:v", "h264_amf", "-quality", "speed", "-pix_fmt", "yuv420p"]
             else:
-                a += ["-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
+                a += ["-c:v", "libx264", "-preset", "veryfast", "-tune", "zerolatency",
                       "-pix_fmt", "yuv420p"]
             if vf_scale:
                 a += ["-vf", vf_scale]
