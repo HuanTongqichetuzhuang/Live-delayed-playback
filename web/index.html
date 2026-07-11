@@ -320,7 +320,7 @@ function initPlayer(url, delay, seekOffset){
     liveMaxLatencyDurationCount: syncSegs * 3,
     backBufferLength: Math.max(20, delaySec * 2),
     maxBufferLength: Math.max(20, delaySec * 2),
-    maxMaxBufferLength: 120,
+    maxMaxBufferLength: 60,   // ★ 降低上限，避免占用过多内存
     maxLiveSyncPlaybackRate: 1.0,   // ★ 不加速追帧，避免卡顿和声音失真
     fragLoadingMaxRetry: 8,
     manifestLoadingMaxRetry: 8,
