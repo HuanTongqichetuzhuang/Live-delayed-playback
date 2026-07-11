@@ -1,0 +1,14 @@
+{
+  "version": 3,
+  "cookie": "",
+  "rooms": [
+    {
+      "roomId": 22747736,
+      "autoRecord": true,
+      "quality": 10000,
+      "splitByTime": 3600
+    }
+  ],
+  "bind": "http://0.0.0.0:5006",
+  "webapi": true
+}

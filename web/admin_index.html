@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<title>SoccerAlarmPro 管理后台 v4</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0f172a;--card:#1e293b;--accent:#22c55e;--text:#e2e8f0;--text2:#94a3b8;--border:#334155;--danger:#ef4444;--gold:#d4af37}
+body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.login-box{max-width:400px;margin:100px auto;padding:40px;background:var(--card);border-radius:16px}
+.login-box h2{text-align:center;margin-bottom:24px;font-size:24px}
+.login-box input{width:100%;padding:12px;margin-bottom:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px}
+.header{padding:16px 24px;background:var(--card);display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--border)}
+.header h2{font-size:18px}
+.tabs{display:flex;gap:4px;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.tab{padding:8px 20px;border:none;border-radius:8px;cursor:pointer;font-size:14px;background:transparent;color:var(--text2)}
+.tab.active{background:var(--accent);color:#000}
+.panel{display:none;padding:24px}
+.panel.active{display:block}
+.card{background:var(--card);border-radius:12px;padding:24px;margin-bottom:16px}
+.card-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.btn{padding:8px 16px;border:none;border-radius:8px;cursor:pointer;font-size:14px}
+.btn-primary{background:var(--accent);color:#000}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-sm{padding:4px 12px;font-size:12px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);font-size:13px}
+th{color:var(--text2);font-weight:500}
+.badge{padding:2px 8px;border-radius:4px;font-size:11px}
+.badge-on{background:rgba(34,197,94,.2);color:var(--accent)}
+.badge-off{background:rgba(239,68,68,.2);color:var(--danger)}
+.modal-overlay{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.7);z-index:100;justify-content:center;align-items:center}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:16px;padding:32px;max-width:520px;width:90%;max-height:90vh;overflow-y:auto}
+.modal h3{margin-bottom:20px;font-size:18px}
+.modal label{display:block;margin:12px 0 4px;font-size:13px;color:var(--text2)}
+.modal input,.modal select,.modal textarea{width:100%;padding:10px;margin-bottom:4px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);font-size:14px}
+.modal textarea{resize:vertical;min-height:60px}
+.modal .actions{display:flex;gap:8px;justify-content:flex-end;margin-top:20px}
+.toast{position:fixed;top:20px;left:50%;transform:translateX(-50%);padding:12px 24px;border-radius:8px;font-size:14px;z-index:200;opacity:0;transition:opacity .3s}
+.toast.show{opacity:1}
+.toast-ok{background:var(--accent);color:#000}
+.toast-err{background:var(--danger);color:#fff}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.stat-card{background:var(--card);padding:16px;border-radius:10px;text-align:center}
+.stat-card .value{font-size:28px;font-weight:700;color:var(--gold)}
+.stat-card .label{font-size:12px;color:var(--text2);margin-top:4px}
+.empty{text-align:center;color:var(--text2);padding:40px}
+.loading{text-align:center;color:var(--text2);padding:20px}
+.pos-top{color:#3b82f6}
+.pos-bottom{color:#f59e0b}
+</style>
+</head>
+<body>
+<div id="loginPage">
+  <div class="login-box">
+    <h2>SoccerAlarmPro</h2>
+    <input type="text" id="loginUser" placeholder="管理员账号 (asd4422449)" value="asd4422449" style="margin-bottom:10px">
+    <input type="password" id="loginPw" placeholder="管理密码" onkeydown="if(event.key==='Enter')login()">
+    <button class="btn btn-primary" style="width:100%;padding:12px" onclick="login()">登录</button>
+    <div id="loginErr" style="color:var(--danger);text-align:center;margin-top:8px;font-size:13px"></div>
+  </div>
+</div>
+
+<div id="appPage" style="display:none">
+  <div class="header">
+    <h2>SoccerAlarmPro 管理后台</h2>
+    <div style="display:flex;gap:8px">
+      <a href="/admin/stats" class="btn" style="background:var(--accent);color:#000;text-decoration:none;display:inline-block;line-height:1.5">📊 统计</a>
+      <a href="/admin/dashboard" class="btn" style="background:var(--gold);color:#000;text-decoration:none;display:inline-block;line-height:1.5">🌐 网站面板</a>
+      <button class="btn" style="background:var(--border);color:var(--text)" onclick="logout()">退出</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('dashboard')">仪表盘</button>
+    <button class="tab" onclick="switchTab('promo')">广告管理</button>
+    <button class="tab" onclick="switchTab('members')">会员管理</button>
+    <button class="tab" onclick="switchTab('feedback')">用户反馈</button>
+    <button class="tab" onclick="switchTab('versions')">版本管理</button>
+  </div>
+
+  <div class="panel active" id="panel-dashboard">
+    <div class="stats-grid" id="statsGrid"><div class="loading">加载中...</div></div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><h3>用户设备列表</h3></div>
+      <div id="deviceList"><div class="loading">加载中...</div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><h3>服务器信息</h3></div>
+      <div id="serverInfo"></div>
+    </div>
+  </div>
+
+  <button class="tab" onclick="showTab('anchors')" id="tab-anchors">🎤 主播管理</button>
+<div class="panel" id="panel-promo">
+    <div class="card">
+      <div class="card-header"><h3>广告列表</h3><button class="btn btn-primary" onclick="openPromoModal()">+ 新建广告</button></div>
+      <div id="promosTable"><div class="loading">加载中...</div></div>
+    </div>
+  </div>
+
+<!-- Anchor Management Panel -->
+<div class="panel" id="panel-anchors">
+  <div class="card">
+    <div class="card-header">
+      <h3>主播列表管理</h3>
+      <button class="btn btn-primary" onclick="showAnchorForm()">+ 添加主播</button>
+    </div>
+    <p style="color:var(--text2);font-size:13px;margin-bottom:16px">管理导航页展示的足球解说主播。修改后自动更新 /anchors.json，导航页即时生效。</p>
+    <div id="anchorList" style="display:flex;flex-direction:column;gap:12px">
+      <p style="color:var(--text2)">加载中...</p>
+    </div>
+  </div>
+  
+  <!-- Anchor Form Modal -->
+  <div id="anchorFormModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:1000;align-items:center;justify-content:center">
+    <div style="background:var(--card);border-radius:16px;padding:32px;max-width:560px;width:90%;max-height:90vh;overflow-y:auto">
+      <h3 id="anchorFormTitle" style="margin-bottom:20px">添加主播</h3>
+      <input type="hidden" id="anchorOrigName">
+      <div style="display:grid;gap:12px">
+        <div>
+          <label style="font-size:13px;color:var(--text2)">主播名称 *</label>
+          <input type="text" id="anchorName" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="如：咖啡醉足球">
+        </div>
+        <div>
+          <label style="font-size:13px;color:var(--text2)">平台</label>
+          <select id="anchorPlatform" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)">
+            <option value="bilibili">B站</option>
+            <option value="migu">咪咕视频</option>
+            <option value="cctv">CCTV5</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label style="font-size:13px;color:var(--text2)">B站房间号</label>
+            <input type="text" id="anchorRoomId" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="如：22466417">
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--text2)">B站UID</label>
+            <input type="text" id="anchorUid" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="如：436553623">
+          </div>
+        </div>
+        <div>
+          <label style="font-size:13px;color:var(--text2)">简介描述</label>
+          <textarea id="anchorDesc" rows="2" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text);resize:vertical" placeholder="主播简介..."></textarea>
+        </div>
+        <div>
+          <label style="font-size:13px;color:var(--text2)">标签（逗号分隔）</label>
+          <input type="text" id="anchorTags" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="英超,欧冠,世界杯">
+        </div>
+        <div>
+          <label style="font-size:13px;color:var(--text2)">备注</label>
+          <input type="text" id="anchorNote" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="如：以视频制作为主">
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label style="font-size:13px;color:var(--text2)">咪咕直播链接</label>
+            <input type="text" id="anchorMigu" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="https://www.miguvideo.com/...">
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--text2)">CCTV/央视频链接</label>
+            <input type="text" id="anchorCctv" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="https://tv.cctv.com/...">
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div>
+            <label style="font-size:13px;color:var(--text2)">微博链接</label>
+            <input type="text" id="anchorWeibo" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="https://weibo.com/...">
+          </div>
+          <div>
+            <label style="font-size:13px;color:var(--text2)">B站空间链接</label>
+            <input type="text" id="anchorSpace" style="width:100%;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:8px;color:var(--text)" placeholder="https://space.bilibili.com/...">
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+        <button class="btn" style="background:var(--border);color:var(--text)" onclick="hideAnchorForm()">取消</button>
+        <button class="btn btn-primary" onclick="saveAnchor()">保存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="panel" id="panel-members">
+    <div class="card">
+      <div class="card-header"><h3>会员列表</h3><button class="btn btn-primary" onclick="openMemberModal()">+ 添加会员</button></div>
+      <div id="membersTable"><div class="loading">加载中...</div></div>
+    </div>
+  </div>
+
+    <div class="panel" id="panel-versions">
+    <div class="card">
+      <div class="card-header"><h3>版本列表</h3><button class="btn btn-primary" onclick="openVersionModal()">+ 上传新版本</button></div>
+      <div id="versionsTable"><div class="loading">加载中...</div></div>
+    </div>
+  </div>
+<div class="panel" id="panel-feedback">
+    <div class="card">
+      <div class="card-header"><h3>用户反馈列表</h3></div>
+      <div id="feedbackTable"><div class="loading">加载中...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Version Modal -->
+<div class="modal-overlay" id="versionModal">
+  <div class="modal">
+    <h3 id="versionModalTitle">上传新版本</h3>
+    <div id="versionModalContent">
+      <label>APK 文件 *</label>
+      <input type="file" id="versionApk" accept=".apk" style="padding:8px">
+      <div id="versionApkInfo" style="font-size:12px;color:var(--text2);margin:4px 0"></div>
+      <label>版本号 *</label><input id="versionName" placeholder="如 2.47">
+      <label>版本代码 *</label><input id="versionCode" type="number" placeholder="如 47">
+      <label>更新日志 *</label><textarea id="versionChangelog" placeholder="版本更新内容..."></textarea>
+      <label>强制更新</label>
+      <select id="versionForce"><option value="false">否</option><option value="true">是</option></select>
+      <div class="actions">
+        <button class="btn" style="background:var(--border);color:var(--text)" onclick="closeVersionModal()">取消</button>
+        <button class="btn btn-primary" id="versionSaveBtn" onclick="saveVersion()">上传并保存</button>
+      </div>
+    </div>
+    <div id="versionPublishSection" style="display:none;text-align:center;padding:20px 0">
+      <div style="font-size:48px;margin-bottom:16px">&#10004;&#65039;</div>
+      <div style="font-size:16px;margin-bottom:8px">APK 已保存到服务器</div>
+      <div id="versionPublishInfo" style="font-size:13px;color:var(--text2);margin-bottom:16px"></div>
+      <div class="actions" style="justify-content:center">
+        <button class="btn btn-primary" id="versionPublishBtn" onclick="publishVersion()">发布到 Gitee</button>
+        <button class="btn" style="background:var(--border);color:var(--text)" onclick="closeVersionModal();loadVersions()">关闭</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Ad Modal -->
+<div class="modal-overlay" id="promoModal">
+  <div class="modal">
+    <h3 id="promoModalTitle">新建广告</h3>
+    <input type="hidden" id="promoEditId">
+    <label>标题 *</label><input id="promoTitle" placeholder="广告标题">
+    <label>描述</label><textarea id="promoDesc" placeholder="简短描述"></textarea>
+    <label>图片URL</label><input id="promoImg" placeholder="https://...">
+    <label>跳转链接</label><input id="promoLink" placeholder="https://...">
+    <label>类型</label>
+    <select id="promoType"><option value="banner">Banner</option><option value="interstitial">插屏</option><option value="native">原生</option></select>
+    <label>页面</label>
+    <select id="promoPage">
+      <option value="schedule">赛程</option><option value="results">结果</option><option value="standings">积分榜</option>
+      <option value="alarm">闹钟</option><option value="my">我的</option><option value="more">更多</option>
+    </select>
+    <label>位置</label>
+    <select id="promoPos"><option value="bottom">页面底部</option><option value="top">页面顶部</option></select>
+    <label>优先级 (数字越小越靠前)</label><input id="promoPriority" type="number" value="10">
+    <label>状态</label>
+    <select id="promoActive"><option value="1">启用</option><option value="0">停用</option></select>
+    <div class="actions">
+      <button class="btn" style="background:var(--border);color:var(--text)" onclick="closePromoModal()">取消</button>
+      <button class="btn btn-primary" onclick="savePromo()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Member Modal -->
+<div class="modal-overlay" id="memberModal">
+  <div class="modal">
+    <h3 id="memberModalTitle">添加会员</h3>
+    <input type="hidden" id="memberEditId">
+    <label>设备ID *</label><input id="memberDeviceId" placeholder="Android设备唯一标识">
+    <label>用户名称</label><input id="memberName" placeholder="备注名">
+    <label>手机号</label><input id="memberPhone" placeholder="可选">
+    <label>套餐</label>
+    <select id="memberPlan"><option value="monthly">月卡</option><option value="yearly">年卡</option><option value="lifetime">永久</option></select>
+    <label>开始日期</label><input id="memberStarts" type="date">
+    <label>到期日期</label><input id="memberExpires" type="date">
+    <label>状态</label>
+    <select id="memberActive"><option value="1">激活</option><option value="0">停用</option></select>
+    <div class="actions">
+      <button class="btn" style="background:var(--border);color:var(--text)" onclick="closeMemberModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveMember()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+console.log("Admin v4 loaded");
+var token = (document.cookie.match(/admin_token=([^;]+)/) || [])[1] || '';
+var API = '/api/admin';
+var PAGE_NAMES = {schedule:'赛程',results:'结果',standings:'积分榜',alarm:'闹钟',my:'我的',more:'更多'};
+var POS_NAMES = {top:'页顶',bottom:'页底'};
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function login() {
+  var user = document.getElementById('loginUser').value.trim();
+  var pw = document.getElementById('loginPw').value;
+  fetch(API + '/login', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:user||'asd4422449',password:pw})})
+    .then(function(r) { return r.json(); })
+    .then(function(d) {
+      if (d.token) { token = d.token; document.cookie = 'admin_token=' + token + '; path=/; max-age=86400; SameSite=Lax'; showApp(); }
+      else { document.getElementById('loginErr').textContent = d.error || '密码错误'; }
+    }).catch(function(e) { document.getElementById('loginErr').textContent = '网络错误: ' + (e.message||''); });
+}
+function logout() { token = ''; document.cookie = 'admin_token=; path=/; max-age=0'; location.reload(); }
+function showApp() {
+  document.getElementById('loginPage').style.display='none';
+  document.getElementById('appPage').style.display='block';
+  document.querySelector('.tab').classList.add('active');
+  loadDashboard();
+}
+
+function api(method, path, body) {
+  var opts = { method: method, credentials: 'same-origin' };
+  if (body) { opts.headers = {'Content-Type':'application/json'}; opts.body = JSON.stringify(body); }
+  return fetch(API + path, opts).then(function(r) {
+    if (!r.ok) return r.json().then(function(d) { throw new Error((r.status+' '+r.statusText)+': '+(d.error||'')); });
+    return r.json();
+  });
+}
+
+function toast(msg, isErr) {
+  var el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'toast ' + (isErr ? 'toast-err' : 'toast-ok') + ' show';
+  clearTimeout(el._t); el._t = setTimeout(function() { el.classList.remove('show'); }, 2500);
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('active'); });
+  var tabs = document.querySelectorAll('.tab');
+  var map = {dashboard:0,promo:1,members:2,feedback:3,versions:4};
+  if (tabs[map[tab]]) tabs[map[tab]].classList.add('active');
+  document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('active'); });
+  document.getElementById('panel-' + tab).classList.add('active');
+  if (tab === 'dashboard') loadDashboard();
+  else if (tab === 'ads') loadPromos();
+  else if (tab === 'members') loadMembers();
+  else if (tab === 'feedback') loadFeedback();
+  else if (tab === 'versions') loadVersions();
+}
+
+// ===== Dashboard =====
+function loadDashboard() {
+  api('GET', '/stats').then(function(d) {
+    var a = d.analytics || {};
+    document.getElementById('statsGrid').innerHTML =
+      '<div class="stat-card"><div class="value">' + (a.totalInstalls||0) + '</div><div class="label">总安装</div></div>' +
+      '<div class="stat-card"><div class="value">' + (a.todayActive||0) + '</div><div class="label">今日活跃</div></div>' +
+      '<div class="stat-card"><div class="value">' + (a.weeklyActive||0) + '</div><div class="label">周活跃</div></div>' +
+      '<div class="stat-card"><div class="value">' + (a.monthlyActive||0) + '</div><div class="label">月活跃</div></div>' +
+      '<div class="stat-card"><div class="value">' + (a.quarterlyActive||0) + '</div><div class="label">季活跃</div></div>' +
+      '<div class="stat-card"><div class="value">' + (a.yearlyActive||0) + '</div><div class="label">年活跃</div></div>' +
+      '<div class="stat-card"><div class="value">' + (a.totalVisits||0) + '</div><div class="label">累计启动</div></div>' +
+      '<div class="stat-card"><div class="value">' + (a.totalDownloads||0) + '</div><div class="label">下载次数</div></div>';
+    var devs = a.deviceDetails || [];
+    document.getElementById('deviceList').innerHTML = devs.length ?
+      '<table><tr><th>设备ID</th><th>版本</th><th>首次安装</th><th>最后活跃</th></tr>' +
+      devs.map(function(d) {
+        return '<tr><td>' + esc(d.id) + '</td><td>v' + (d.ver||'') + '</td>' +
+          '<td>' + (d.first||'').slice(0,16).replace('T',' ') + '</td>' +
+          '<td>' + (d.last||'').slice(0,16).replace('T',' ') + '</td></tr>';
+      }).join('') + '</table>' : '<div class="empty">暂无数据</div>';
+    var s = d.server || {};
+    document.getElementById('serverInfo').innerHTML =
+      '<div style="font-size:13px;color:var(--text2)">运行: ' + Math.floor((s.uptime||0)/3600) + 'h | ' +
+      '内存: ' + ((s.freemem||0)/1024/1024/1024).toFixed(1) + 'GB/' + ((s.totalmem||0)/1024/1024/1024).toFixed(1) + 'GB | Node: ' + (s.nodeVersion||'') + '</div>';
+  }).catch(function(e) { console.error('Dashboard:', e); });
+}
+
+// ===== Ads =====
+function loadPromos() {
+  api('GET', '/ads').then(function(d) {
+    var ads = d.ads || [];
+    var container = document.getElementById('promosTable');
+    container.innerHTML = '';
+    if (!ads.length) { container.innerHTML = '<div class="empty">暂无广告</div>'; return; }
+    var table = document.createElement('table');
+    table.innerHTML = '<tr><th>标题</th><th>类型</th><th>页面/位置</th><th>状态</th><th>优先级</th><th>操作</th></tr>';
+    ads.forEach(function(a) {
+      var tr = document.createElement('tr');
+      var pageName = PAGE_NAMES[a.page] || a.page || '?';
+      var posName = POS_NAMES[a.position] || a.position || '?';
+      var posClass = a.position === 'top' ? 'pos-top' : 'pos-bottom';
+      var badge = a.active !== false ? '<span class="badge badge-on">启用</span>' : '<span class="badge badge-off">停用</span>';
+      tr.innerHTML =
+        '<td>' + esc(a.title||'') + '</td>' +
+        '<td>' + (a.type||'banner') + '</td>' +
+        '<td>' + pageName + ' <span class="' + posClass + '">' + posName + '</span></td>' +
+        '<td>' + badge + '</td>' +
+        '<td>' + (a.priority||10) + '</td>' +
+        '<td></td>';
+      var btnE = document.createElement('button');
+      btnE.className = 'btn btn-primary btn-sm';
+      btnE.textContent = '编辑';
+      btnE.onclick = function(id) { return function() { editPromo(id); }; }(a.id);
+      var btnD = document.createElement('button');
+      btnD.className = 'btn btn-danger btn-sm';
+      btnD.textContent = '删除';
+      btnD.onclick = function(id) { return function() { deletePromo(id); }; }(a.id);
+      var lastTd = tr.getElementsByTagName('td');
+      lastTd = lastTd[lastTd.length - 1];
+      lastTd.appendChild(btnE);
+      lastTd.appendChild(document.createTextNode(' '));
+      lastTd.appendChild(btnD);
+      table.appendChild(tr);
+    });
+    container.appendChild(table);
+  }).catch(function(e) {
+    document.getElementById('promosTable').innerHTML = '<div class="loading">加载失败: ' + (e.message||'') + '</div>';
+  });
+}
+
+function openPromoModal(id) {
+  document.getElementById('promoModal').classList.add('show');
+  document.getElementById('promoModalTitle').textContent = id ? '编辑广告' : '新建广告';
+  document.getElementById('promoEditId').value = id || '';
+  if (!id) {
+    document.getElementById('promoTitle').value = '';
+    document.getElementById('promoDesc').value = '';
+    document.getElementById('promoImg').value = '';
+    document.getElementById('promoLink').value = '';
+    document.getElementById('promoPage').value = 'schedule';
+    document.getElementById('promoPos').value = 'bottom';
+    document.getElementById('promoType').value = 'banner';
+    document.getElementById('promoPriority').value = '10';
+    document.getElementById('promoActive').value = '1';
+  } else {
+    api('GET', '/ads').then(function(d) {
+      var a = (d.ads||[]).find(function(x) { return x.id === id; });
+      if (!a) { toast('广告不存在', true); return; }
+      document.getElementById('promoTitle').value = a.title || '';
+      document.getElementById('promoDesc').value = a.description || '';
+      document.getElementById('promoImg').value = a.imageUrl || '';
+      document.getElementById('promoLink').value = a.linkUrl || '';
+      document.getElementById('promoPage').value = a.page || 'schedule';
+      document.getElementById('promoPos').value = a.position || 'bottom';
+      document.getElementById('promoType').value = a.type || 'banner';
+      document.getElementById('promoPriority').value = a.priority || 10;
+      document.getElementById('promoActive').value = a.active !== false ? '1' : '0';
+    });
+  }
+}
+function closePromoModal() { document.getElementById('promoModal').classList.remove('show'); }
+function editPromo(id) { openPromoModal(id); }
+function savePromo() {
+  var editId = document.getElementById('promoEditId').value;
+  var body = {
+    title: document.getElementById('promoTitle').value,
+    description: document.getElementById('promoDesc').value,
+    imageUrl: document.getElementById('promoImg').value,
+    linkUrl: document.getElementById('promoLink').value,
+    type: document.getElementById('promoType').value,
+    page: document.getElementById('promoPage').value,
+    position: document.getElementById('promoPos').value,
+    priority: parseInt(document.getElementById('promoPriority').value) || 10,
+    active: document.getElementById('promoActive').value === '1'
+  };
+  if (!body.title) { toast('请输入标题', true); return; }
+  var method = editId ? 'PUT' : 'POST';
+  var path = editId ? '/ads/' + editId : '/ads';
+  api(method, path, body).then(function() {
+    closePromoModal(); loadPromos(); toast(editId ? '更新成功' : '创建成功');
+  }).catch(function(e) { toast('操作失败: ' + (e.message||''), true); });
+}
+function deletePromo(id) {
+  if (!confirm('确定删除此广告？')) return;
+  api('DELETE', '/ads/' + id).then(function() { loadPromos(); toast('已删除'); })
+    .catch(function(e) { toast('删除失败: ' + (e.message||''), true); });
+}
+
+// ===== Members =====
+function loadMembers() {
+  api('GET', '/members').then(function(d) {
+    var ms = d.members || [];
+    var container = document.getElementById('membersTable');
+    container.innerHTML = '';
+    if (!ms.length) { container.innerHTML = '<div class="empty">暂无会员</div>'; return; }
+    var table = document.createElement('table');
+    table.innerHTML = '<tr><th>设备ID</th><th>名称</th><th>套餐</th><th>到期</th><th>状态</th><th>操作</th></tr>';
+    ms.forEach(function(m) {
+      var tr = document.createElement('tr');
+      tr.innerHTML =
+        '<td>' + esc(m.deviceId||'') + '</td>' +
+        '<td>' + esc(m.name||'') + '</td>' +
+        '<td>' + (m.plan||'') + '</td>' +
+        '<td>' + (m.expires||'') + '</td>' +
+        '<td><span class="badge ' + (m.active?'badge-on':'badge-off') + '">' + (m.active?'激活':'停用') + '</span></td>' +
+        '<td></td>';
+      var btnE = document.createElement('button');
+      btnE.className = 'btn btn-primary btn-sm';
+      btnE.textContent = '编辑';
+      btnE.onclick = function(id) { return function() { editMember(id); }; }(m.id);
+      var btnD = document.createElement('button');
+      btnD.className = 'btn btn-danger btn-sm';
+      btnD.textContent = '删除';
+      btnD.onclick = function(id) { return function() { deleteMember(id); }; }(m.id);
+      var lastTd = tr.getElementsByTagName('td');
+      lastTd = lastTd[lastTd.length - 1];
+      lastTd.appendChild(btnE);
+      lastTd.appendChild(document.createTextNode(' '));
+      lastTd.appendChild(btnD);
+      table.appendChild(tr);
+    });
+    container.appendChild(table);
+  }).catch(function() { document.getElementById('membersTable').innerHTML = '<div class="loading">加载失败</div>'; });
+}
+function openMemberModal(id) {
+  document.getElementById('memberModal').classList.add('show');
+  document.getElementById('memberModalTitle').textContent = id ? '编辑会员' : '添加会员';
+  document.getElementById('memberEditId').value = id || '';
+  if (!id) {
+    document.getElementById('memberDeviceId').value = '';
+    document.getElementById('memberName').value = '';
+    document.getElementById('memberPhone').value = '';
+    document.getElementById('memberPlan').value = 'monthly';
+    document.getElementById('memberStarts').value = '';
+    document.getElementById('memberExpires').value = '';
+    document.getElementById('memberActive').value = '1';
+  }
+}
+function closeMemberModal() { document.getElementById('memberModal').classList.remove('show'); }
+function editMember(id) { openMemberModal(id); }
+function saveMember() {
+  var editId = document.getElementById('memberEditId').value;
+  var body = {
+    deviceId: document.getElementById('memberDeviceId').value,
+    name: document.getElementById('memberName').value,
+    phone: document.getElementById('memberPhone').value,
+    plan: document.getElementById('memberPlan').value,
+    starts: document.getElementById('memberStarts').value,
+    expires: document.getElementById('memberExpires').value,
+    active: document.getElementById('memberActive').value === '1'
+  };
+  if (!body.deviceId) { toast('请输入设备ID', true); return; }
+  var method = editId ? 'PUT' : 'POST';
+  var path = editId ? '/members/' + editId : '/members';
+  api(method, path, body).then(function() {
+    closeMemberModal(); loadMembers(); toast(editId ? '更新成功' : '添加成功');
+  }).catch(function(e) { toast('操作失败: ' + (e.message||''), true); });
+}
+function deleteMember(id) {
+  if (!confirm('确定删除？')) return;
+  api('DELETE', '/members/' + id).then(function() { loadMembers(); toast('已删除'); })
+    .catch(function(e) { toast('删除失败', true); });
+}
+
+// ===== Feedback =====
+function loadFeedback() {
+  api('GET', '/feedback').then(function(d) {
+    var fbs = d.feedbacks || [];
+    if (!fbs.length) { document.getElementById('feedbackTable').innerHTML = '<div class="empty">暂无用户反馈</div>'; return; }
+    var rows = fbs.reverse().map(function(f) {
+      return '<tr><td style="white-space:nowrap;font-size:12px">' + (f.createdAt||'').slice(0,16).replace('T',' ') + '</td>' +
+        '<td>' + esc(f.name||'匿名') + '</td><td style="font-size:12px">' + esc(f.contact||'') + '</td>' +
+        '<td style="max-width:300px;word-break:break-word">' + esc(f.message||'') + '</td></tr>';
+    }).join('');
+    document.getElementById('feedbackTable').innerHTML = '<table><tr><th>时间</th><th>用户</th><th>联系方式</th><th>反馈内容</th></tr>' + rows + '</table>';
+  }).catch(function() { document.getElementById('feedbackTable').innerHTML = '<div class="loading">加载失败</div>'; });
+}
+
+
+// ===== Version Management =====
+var pendingVersionId = null;
+var pendingApkFile = null;
+
+function loadVersions() {
+  api('GET', '/versions').then(function(d) {
+    var vs = d.versions || [];
+    var current = d.currentVersionCode;
+    var container = document.getElementById('versionsTable');
+    container.innerHTML = '';
+    if (!vs.length) { container.innerHTML = '<div class="empty">暂无版本</div>'; return; }
+    var table = document.createElement('table');
+    table.innerHTML = '<tr><th>版本</th><th>代码</th><th>更新日志</th><th>强制</th><th>状态</th><th>操作</th></tr>';
+    vs.forEach(function(v) {
+      var tr = document.createElement('tr');
+      var isCurrent = v.versionCode === current;
+      var statusBadge = v.published
+        ? (isCurrent ? '<span class="badge badge-on">当前版本</span>' : '<span class="badge" style="background:rgba(148,163,184,.2);color:#94a3b8">已发布</span>')
+        : '<span class="badge badge-off">未发布</span>';
+      var forceBadge = v.forceUpdate ? '<span style="color:var(--danger);font-weight:bold">是</span>' : '否';
+      var changelogShort = (v.changelog||'').substring(0, 40) + ((v.changelog||'').length > 40 ? '...' : '');
+      
+      tr.innerHTML =
+        '<td><strong>v' + esc(v.versionName) + '</strong></td>' +
+        '<td>' + v.versionCode + '</td>' +
+        '<td style="max-width:200px;font-size:12px">' + esc(changelogShort) + '</td>' +
+        '<td>' + forceBadge + '</td>' +
+        '<td>' + statusBadge + '</td>' +
+        '<td></td>';
+
+      var td = tr.getElementsByTagName('td')[5];
+      
+      // Set as current button
+      if (v.published && !isCurrent) {
+        var btnC = document.createElement('button');
+        btnC.className = 'btn btn-primary btn-sm';
+        btnC.style.cssText = 'margin-right:4px';
+        btnC.textContent = '设为当前';
+        btnC.onclick = function(id) { return function() { setCurrentVersion(id); }; }(v.id);
+        td.appendChild(btnC);
+      }
+      
+      // Publish button
+      if (!v.published) {
+        var btnP = document.createElement('button');
+        btnP.className = 'btn btn-primary btn-sm';
+        btnP.style.cssText = 'margin-right:4px';
+        btnP.textContent = '发布';
+        btnP.onclick = function(id) { return function() { publishExistingVersion(id); }; }(v.id);
+        td.appendChild(btnP);
+      }
+      
+      // Edit button
+      var btnE = document.createElement('button');
+      btnE.className = 'btn btn-primary btn-sm';
+      btnE.style.cssText = 'margin-right:4px';
+      btnE.textContent = '编辑';
+      btnE.onclick = function(id) { return function() { editVersion(id); }; }(v.id);
+      td.appendChild(btnE);
+      
+      // Delete button
+      var btnD = document.createElement('button');
+      btnD.className = 'btn btn-danger btn-sm';
+      btnD.textContent = '删除';
+      btnD.onclick = function(id) { return function() { deleteVersion(id); }; }(v.id);
+      td.appendChild(btnD);
+      
+      table.appendChild(tr);
+    });
+    container.appendChild(table);
+  }).catch(function(e) {
+    document.getElementById('versionsTable').innerHTML = '<div class="loading">加载失败: ' + (e.message||'') + '</div>';
+  });
+}
+
+function openVersionModal(id) {
+  document.getElementById('versionModal').classList.add('show');
+  document.getElementById('versionModalTitle').textContent = '上传新版本';
+  document.getElementById('versionModalContent').style.display = 'block';
+  document.getElementById('versionPublishSection').style.display = 'none';
+  document.getElementById('versionSaveBtn').textContent = '上传并保存';
+  document.getElementById('versionSaveBtn').onclick = saveVersion;
+  pendingVersionId = null;
+  pendingApkFile = null;
+  document.getElementById('versionApk').value = '';
+  document.getElementById('versionApkInfo').textContent = '';
+  document.getElementById('versionName').value = '';
+  document.getElementById('versionCode').value = '';
+  document.getElementById('versionChangelog').value = '';
+  document.getElementById('versionForce').value = 'false';
+  
+  // Handle file selection
+  document.getElementById('versionApk').onchange = function() {
+    var f = this.files[0];
+    if (f) {
+      pendingApkFile = f;
+      var sizeMB = (f.size / 1024 / 1024).toFixed(1);
+      document.getElementById('versionApkInfo').textContent = f.name + ' (' + sizeMB + ' MB)';
+      // Auto-fill version from filename
+      var match = f.name.match(/v?(\d+\.\d+)/);
+      if (match) {
+        document.getElementById('versionName').value = match[1];
+        document.getElementById('versionCode').value = ''; // Keep manual
+      }
+    }
+  };
+}
+
+function closeVersionModal() {
+  document.getElementById('versionModal').classList.remove('show');
+}
+
+function saveVersion() {
+  var name = document.getElementById('versionName').value.trim();
+  var code = parseInt(document.getElementById('versionCode').value);
+  var changelog = document.getElementById('versionChangelog').value.trim();
+  var force = document.getElementById('versionForce').value;
+  var apkFile = pendingApkFile;
+
+  if (!name) { toast('请输入版本号', true); return; }
+  if (!code) { toast('请输入版本代码', true); return; }
+  if (!changelog) { toast('请输入更新日志', true); return; }
+
+  var formData = new FormData();
+  formData.append('versionName', name);
+  formData.append('versionCode', code);
+  formData.append('changelog', changelog);
+  formData.append('forceUpdate', force);
+
+  if (apkFile) {
+    formData.append('apk', apkFile);
+    // Upload with file
+    fetch('/api/admin/versions', { method: 'POST', body: formData, credentials: 'same-origin' })
+      .then(function(r) { return r.json(); })
+      .then(function(d) {
+        if (d.ok) {
+          pendingVersionId = d.version.id;
+          document.getElementById('versionModalTitle').textContent = '上传成功';
+          document.getElementById('versionModalContent').style.display = 'none';
+          document.getElementById('versionPublishSection').style.display = 'block';
+          document.getElementById('versionPublishInfo').textContent = 'v' + name + ' - ' + changelog;
+        } else {
+          toast(d.error || '上传失败', true);
+        }
+      }).catch(function(e) { toast('上传失败: ' + (e.message||''), true); });
+  } else {
+    // Just update version metadata
+    var method = pendingVersionId ? 'PUT' : 'POST';
+    var path = pendingVersionId ? '/versions/' + pendingVersionId : '/versions';
+    api(method, path, { versionName: name, versionCode: code, changelog: changelog, forceUpdate: force === 'true' })
+      .then(function(d) {
+        closeVersionModal(); loadVersions(); toast('保存成功');
+      });
+  }
+}
+
+function publishVersion() {
+  if (!pendingVersionId) return;
+  var btn = document.getElementById('versionPublishBtn');
+  btn.textContent = '发布中...';
+  btn.disabled = true;
+
+  api('POST', '/versions/' + pendingVersionId + '/publish')
+    .then(function(d) {
+      if (d.ok) {
+        document.getElementById('versionPublishInfo').textContent = '已发布到 Gitee! 下载链接: ' + (d.downloadUrl||'');
+        btn.textContent = '已发布';
+        btn.style.background = 'var(--border)';
+        btn.style.color = 'var(--text)';
+        setTimeout(function() { closeVersionModal(); loadVersions(); toast('发布成功!'); }, 2000);
+      } else {
+        toast(d.error || '发布失败', true);
+        btn.textContent = '重试发布';
+        btn.disabled = false;
+      }
+    }).catch(function(e) {
+      toast('发布失败: ' + (e.message||''), true);
+      btn.textContent = '重试发布';
+      btn.disabled = false;
+    });
+}
+
+function publishExistingVersion(id) {
+  if (!confirm('确认发布此版本到 Gitee？')) return;
+  api('POST', '/versions/' + id + '/publish')
+    .then(function(d) {
+      if (d.ok) { loadVersions(); toast('发布成功!'); }
+      else { toast(d.error || '发布失败', true); }
+    }).catch(function(e) { toast('发布失败: ' + (e.message||''), true); });
+}
+
+function setCurrentVersion(id) {
+  if (!confirm('设为当前版本后，APP将提示用户更新到此版本。确认？')) return;
+  api('POST', '/versions/' + id + '/current')
+    .then(function() { loadVersions(); toast('已设为当前版本'); })
+    .catch(function(e) { toast('操作失败: ' + (e.message||''), true); });
+}
+
+function editVersion(id) {
+  api('GET', '/versions').then(function(d) {
+    var v = (d.versions||[]).find(function(x) { return x.id === id; });
+    if (!v) { toast('版本不存在', true); return; }
+    document.getElementById('versionModal').classList.add('show');
+    document.getElementById('versionModalTitle').textContent = '编辑版本';
+    document.getElementById('versionModalContent').style.display = 'block';
+    document.getElementById('versionPublishSection').style.display = 'none';
+    pendingVersionId = id;
+    pendingApkFile = null;
+    document.getElementById('versionApk').value = '';
+    document.getElementById('versionApkInfo').textContent = v.published ? '已发布 (无需重新上传APK)' : '已保存 (无需重新上传APK)';
+    document.getElementById('versionName').value = v.versionName || '';
+    document.getElementById('versionCode').value = v.versionCode || '';
+    document.getElementById('versionChangelog').value = v.changelog || '';
+    document.getElementById('versionForce').value = v.forceUpdate ? 'true' : 'false';
+    document.getElementById('versionSaveBtn').textContent = '保存修改';
+    document.getElementById('versionSaveBtn').onclick = saveVersion;
+  });
+}
+
+function deleteVersion(id) {
+  if (!confirm('确定删除此版本？')) return;
+  api('DELETE', '/versions/' + id)
+    .then(function() { loadVersions(); toast('已删除'); })
+    .catch(function(e) { toast('删除失败: ' + (e.message||''), true); });
+}
+
+
+if (token) { showApp(); }
+
+// 从新版面板跳转后自动切换到对应 tab
+window.addEventListener('load', function() {
+  setTimeout(function() {
+    var hash = location.hash.replace('#', '');
+    if (hash === 'ads') hash = 'promo';
+    if (['dashboard','promo','members','feedback','versions'].indexOf(hash) !== -1 && document.getElementById('appPage').style.display === 'block') {
+      switchTab(hash);
+    }
+  }, 100);
+});
+window.addEventListener('hashchange', function() {
+  var hash = location.hash.replace('#', '');
+  if (hash === 'ads') hash = 'promo';
+  if (['dashboard','promo','members','feedback','versions'].indexOf(hash) !== -1 && document.getElementById('appPage').style.display === 'block') {
+    switchTab(hash);
+  }
+});
+
+</script>
+<script>
+// ====== Anchor Management ======
+let anchorData = [];
+
+async function loadAnchors() {
+  try {
+    const resp = await fetch('/api/anchors');
+    anchorData = await resp.json();
+    renderAnchorList();
+  } catch(e) {
+    document.getElementById('anchorList').innerHTML = '<p style="color:var(--danger)">加载失败: ' + e.message + '</p>';
+  }
+}
+
+function renderAnchorList() {
+  const container = document.getElementById('anchorList');
+  if (!anchorData.length) {
+    container.innerHTML = '<p style="color:var(--text2)">暂无主播数据</p>';
+    return;
+  }
+  container.innerHTML = anchorData.map(a => {
+    const platformLabel = a.platform === 'bilibili' ? 'B站' : a.platform === 'migu' ? '咪咕' : a.platform === 'cctv' ? 'CCTV5' : a.platform;
+    const hasMigu = a.links && a.links.migu;
+    const hasRoom = !!a.room_id;
+    return '<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:16px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">' +
+      '<div style="flex:1">' +
+        '<div style="font-weight:700;color:var(--text);margin-bottom:4px">' + escHtml(a.name) + ' <span style="font-size:11px;padding:2px 8px;border-radius:4px;background:var(--border);color:var(--text2)">' + platformLabel + '</span>' + (hasRoom ? ' <span style="font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(0,255,136,.12);color:#00ff88">房间 ' + escHtml(a.room_id) + '</span>' : '') + (hasMigu ? ' <span style="font-size:11px;padding:2px 8px;border-radius:4px;background:rgba(255,107,107,.12);color:#ff6b6b">📱 咪咕</span>' : '') + '</div>' +
+        '<div style="font-size:13px;color:var(--text2)">' + escHtml(a.desc || '') + '</div>' +
+        (a.tags && a.tags.length ? '<div style="margin-top:6px">' + a.tags.map(t => '<span style="font-size:11px;padding:2px 6px;border-radius:4px;background:rgba(0,180,216,.08);color:var(--accent);margin-right:4px">' + escHtml(t) + '</span>').join('') + '</div>' : '') +
+      '</div>' +
+      '<div style="display:flex;gap:6px;flex-shrink:0">' +
+        '<button class="btn btn-sm" style="background:var(--border);color:var(--text)" onclick="editAnchor(\'' + escAttr(a.name) + '\')">编辑</button>' +
+        '<button class="btn btn-sm btn-danger" onclick="deleteAnchor(\'' + escAttr(a.name) + '\')">删除</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function escHtml(s) { return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function escAttr(s) { return String(s||'').replace(/'/g,"\\'"); }
+
+function showAnchorForm() {
+  document.getElementById('anchorFormTitle').textContent = '添加主播';
+  document.getElementById('anchorOrigName').value = '';
+  document.getElementById('anchorName').value = '';
+  document.getElementById('anchorPlatform').value = 'bilibili';
+  document.getElementById('anchorRoomId').value = '';
+  document.getElementById('anchorUid').value = '';
+  document.getElementById('anchorDesc').value = '';
+  document.getElementById('anchorTags').value = '';
+  document.getElementById('anchorNote').value = '';
+  document.getElementById('anchorMigu').value = '';
+  document.getElementById('anchorCctv').value = '';
+  document.getElementById('anchorWeibo').value = '';
+  document.getElementById('anchorSpace').value = '';
+  document.getElementById('anchorFormModal').style.display = 'flex';
+}
+
+function hideAnchorForm() {
+  document.getElementById('anchorFormModal').style.display = 'none';
+}
+
+function editAnchor(name) {
+  const a = anchorData.find(x => x.name === name);
+  if (!a) return;
+  document.getElementById('anchorFormTitle').textContent = '编辑主播';
+  document.getElementById('anchorOrigName').value = a.name;
+  document.getElementById('anchorName').value = a.name || '';
+  document.getElementById('anchorPlatform').value = a.platform || 'bilibili';
+  document.getElementById('anchorRoomId').value = a.room_id || '';
+  document.getElementById('anchorUid').value = a.uid || '';
+  document.getElementById('anchorDesc').value = a.desc || '';
+  document.getElementById('anchorTags').value = (a.tags || []).join(',');
+  document.getElementById('anchorNote').value = a.note || '';
+  document.getElementById('anchorMigu').value = (a.links && a.links.migu) || '';
+  document.getElementById('anchorCctv').value = (a.links && (a.links.cctv || a.links.yangshipin)) || '';
+  document.getElementById('anchorWeibo').value = (a.links && a.links.weibo) || '';
+  document.getElementById('anchorSpace').value = (a.links && a.links.bilibili_space) || '';
+  document.getElementById('anchorFormModal').style.display = 'flex';
+}
+
+async function saveAnchor() {
+  const origName = document.getElementById('anchorOrigName').value;
+  const name = document.getElementById('anchorName').value.trim();
+  if (!name) { alert('请输入主播名称'); return; }
+  
+  const anchor = {
+    name: name,
+    platform: document.getElementById('anchorPlatform').value,
+    room_id: document.getElementById('anchorRoomId').value.trim(),
+    uid: document.getElementById('anchorUid').value.trim(),
+    desc: document.getElementById('anchorDesc').value.trim(),
+    tags: document.getElementById('anchorTags').value.split(',').map(t=>t.trim()).filter(Boolean),
+    note: document.getElementById('anchorNote').value.trim(),
+    avatar: '',
+    links: {}
+  };
+  
+  const migu = document.getElementById('anchorMigu').value.trim();
+  const cctv = document.getElementById('anchorCctv').value.trim();
+  const weibo = document.getElementById('anchorWeibo').value.trim();
+  const space = document.getElementById('anchorSpace').value.trim();
+  if (migu) anchor.links.migu = migu;
+  if (cctv) { anchor.links.cctv = cctv; anchor.links.yangshipin = cctv; }
+  if (weibo) anchor.links.weibo = weibo;
+  if (space) anchor.links.bilibili_space = space;
+  if (anchor.room_id) anchor.links.bilibili_live = 'https://live.bilibili.com/' + anchor.room_id;
+  
+  try {
+    const isEdit = !!origName;
+    const url = isEdit ? '/api/anchors/' + encodeURIComponent(origName) : '/api/anchors';
+    const method = isEdit ? 'PUT' : 'POST';
+    const resp = await fetch(url, {
+      method: method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(anchor)
+    });
+    const result = await resp.json();
+    if (result.ok || result.anchor) {
+      hideAnchorForm();
+      await loadAnchors();
+      alert(isEdit ? '修改成功' : '添加成功');
+    } else {
+      alert('保存失败: ' + (result.error || '未知错误'));
+    }
+  } catch(e) {
+    alert('保存失败: ' + e.message);
+  }
+}
+
+async function deleteAnchor(name) {
+  if (!confirm('确定删除主播「' + name + '」？')) return;
+  try {
+    const resp = await fetch('/api/anchors/' + encodeURIComponent(name), { method: 'DELETE' });
+    const result = await resp.json();
+    if (result.ok) {
+      await loadAnchors();
+      alert('已删除');
+    } else {
+      alert('删除失败: ' + (result.error || '未知错误'));
+    }
+  } catch(e) {
+    alert('删除失败: ' + e.message);
+  }
+}
+
+// Load anchors when tab is shown
+const origShowTab = window.showTab || function(){};
+window.showTab = function(tabId) {
+  origShowTab(tabId);
+  if (tabId === 'anchors') loadAnchors();
+};
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Node
+node_modules/
+
+# Runtime data
+hls/
+recordings/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# QClaw workspace
+.workbuddy/
+
+# Embedded Python runtime (too large for git)
+python/
+
+# FFmpeg binaries (too large for git)
+tools/ffmpeg/*.exe
+
+# Offline dependency package (too large for git)
+运行环境依赖包/
+
+# Temp scripts
+patch_admin.py
+patch_submit.py
+test_api.py
+test_douyin.py
+
+# Server-side backups
+server_nav.js
+server_server.js
+
+# Backup/temp HTML
+web/nav_server.html
+web/admin-index.html
+
+# Assets - large source files
+*.jpeg

@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <style>
+    body { font-family: -apple-system, "Segoe UI", sans-serif; width: 360px; padding: 14px; color: #222; }
+    h3 { margin: 0 0 10px; font-size: 15px; }
+    .row { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 13px; }
+    .svc-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+    .on { background: #00c864; } .off { background: #c00; }
+    .item { border: 1px solid #ddd; border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+    .item .t { font-weight: 600; font-size: 13px; word-break: break-all; }
+    .item .u { font-size: 11px; color: #888; word-break: break-all; margin: 3px 0; }
+    .item .status { font-size: 11px; color: #2a7; margin: 4px 0; line-height: 1.35; }
+    .item .status.err { color: #c44; }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.6; }
+    }
+    .item .btns { display: flex; gap: 6px; margin-top: 6px; }
+    .badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #eef; color: #06c; }
+    button { border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-weight: 600; }
+    .b-go { background: #00b4d8; color: #000; }
+    .b-go.running { background: #f0a500; color: #000; animation: pulse 1.5s infinite; }
+    .b-stop { background: #e94560; color: #fff; }
+    .b-open { background: #333; color: #fff; width: 100%; margin-top: 10px; }
+    .hint { font-size: 11px; color: #999; line-height: 1.5; margin-top: 10px; }
+    .empty { color: #999; font-size: 12px; padding: 10px 0; }
+  </style>
+</head>
+<body>
+  <div style="display:flex;align-items:center;gap:8px;margin:0 0 10px">
+  <img src="logo.png" style="width:36px;height:36px;border-radius:6px" alt="logo">
+  <h3 style="margin:0">直播延迟捕获器</h3>
+</div>
+  <div class="row">本地服务: <span id="svcDot" class="svc-dot off"></span><span id="svcText">检测中…</span></div>
+  <div id="list"><div class="empty">在正在播放直播的标签页打开本扩展，等待发现流…</div></div>
+  <div class="row" style="margin-top:10px">
+    <label for="qualitySel" style="font-size:12px;color:#555">画质:</label>
+    <select id="qualitySel" style="flex:1;padding:4px 6px;border-radius:6px;border:1px solid #ddd;font-size:12px">
+      <option value="orig">原画 (不降分辨率)</option>
+      <option value="1080p">1080p (适合弱机)</option>
+      <option value="720p">720p (最省资源)</option>
+    </select>
+  </div>
+  <button class="b-open" id="openBtn">▶ 打开延迟播放器</button>
+  <div class="hint">① 进入正在播放的直播页（需先登录）<br>② 点"开始捕获"<br>③ 打开播放器 → 浏览器捕获 → 选该源 → 设延迟 → 播放</div>
+  <script src="popup.js"></script>
+</body>
+</html>

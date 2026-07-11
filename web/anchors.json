@@ -1,0 +1,229 @@
+[
+  {
+    "name": "咖啡醉足球",
+    "platform": "bilibili",
+    "room_id": "22466417",
+    "uid": 436553623,
+    "desc": "B站知名足球解说UP主，粉丝41万+，涵盖英超、欧冠、世界杯等主流赛事，风格幽默风趣。",
+    "tags": ["英超", "欧冠", "世界杯", "幽默"],
+    "avatar": "",
+    "note": "",
+    "links": {
+      "bilibili_live": "https://live.bilibili.com/22466417",
+      "bilibili_space": "https://space.bilibili.com/436553623"
+    }
+  },
+  {
+    "name": "真实球迷汇",
+    "platform": "bilibili",
+    "room_id": "12289362",
+    "uid": 108618052,
+    "desc": "B站人气足球主播，粉丝64万+，实况足球赛事解说，主打真实和瑞思拜，涵盖中超、英超、欧冠等。",
+    "tags": ["中超", "英超", "欧冠", "世俱杯", "国足"],
+    "avatar": "",
+    "note": "",
+    "links": {
+      "bilibili_live": "https://live.bilibili.com/12289362",
+      "bilibili_space": "https://space.bilibili.com/108618052"
+    }
+  },
+  {
+    "name": "友利Mori",
+    "platform": "bilibili",
+    "room_id": "8915924",
+    "uid": 279704683,
+    "desc": "B站知名运动UP主，粉丝40万+，个人势Vup，非专业解说但深受欢迎，涵盖英超、欧冠、世界杯等。",
+    "tags": ["英超", "欧冠", "世界杯", "Vup"],
+    "avatar": "",
+    "note": "",
+    "links": {
+      "bilibili_live": "https://live.bilibili.com/8915924",
+      "bilibili_space": "https://space.bilibili.com/279704683"
+    }
+  },
+  {
+    "name": "百变小琦哥",
+    "platform": "bilibili",
+    "room_id": "23319766",
+    "uid": 86889715,
+    "desc": "B站宝藏主播，80后足球记者，解说评球、体育琦谈栏目，周内每晚直播，涵盖英超、欧冠等。",
+    "tags": ["英超", "欧冠", "体育琦谈", "每晚直播"],
+    "avatar": "",
+    "note": "",
+    "links": {
+      "bilibili_live": "https://live.bilibili.com/23319766",
+      "bilibili_space": "https://space.bilibili.com/86889715"
+    }
+  },
+  {
+    "name": "球迷汇SHOWMI",
+    "platform": "bilibili",
+    "room_id": "21388224",
+    "uid": 388155334,
+    "desc": "B站足球解说，直播标题「年纪轻轻的，看足球！」，覆盖多赛事解说。",
+    "tags": ["足球", "解说"],
+    "avatar": "",
+    "note": "",
+    "links": {
+      "bilibili_live": "https://live.bilibili.com/21388224",
+      "bilibili_space": "https://space.bilibili.com/388155334"
+    }
+  },
+  {
+    "name": "爱足球的谢宇宁",
+    "platform": "bilibili",
+    "room_id": "13937450",
+    "uid": 351783646,
+    "desc": "切尔西球迷解说，B站直播间「哔话世界杯」，同时在蓝鲸体育等平台直播，懂球帝认证解说。",
+    "tags": ["切尔西", "英超", "世界杯"],
+    "avatar": "",
+    "note": "多平台直播，B站为主要阵地",
+    "links": {
+      "bilibili_live": "https://live.bilibili.com/13937450",
+      "bilibili_space": "https://space.bilibili.com/351783646"
+    }
+  },
+  {
+    "name": "何胜0423",
+    "platform": "bilibili",
+    "room_id": "",
+    "uid": 2044333698,
+    "desc": "退钱哥本人，知名国足球迷，B站知名运动UP主，因朱雀门事件走红，常发布足球赛事评论视频。",
+    "tags": ["国足", "球迷", "退钱哥"],
+    "avatar": "",
+    "note": "B站有直播间但开播不频繁，请关注动态获取开播通知",
+    "links": {
+      "bilibili_space": "https://space.bilibili.com/2044333698",
+      "weibo": "https://weibo.com/u/2044333698"
+    }
+  },
+  {
+    "name": "巅峰球迷汇",
+    "platform": "bilibili",
+    "room_id": "",
+    "uid": 365372809,
+    "desc": "B站知名足球UP主，粉丝45万+，长篇专题《当代巨星》《百年豪门》《传奇》作者，视频制作为主。",
+    "tags": ["足球专题", "百年豪门", "当代巨星"],
+    "avatar": "",
+    "note": "以视频制作为主，直播较少",
+    "links": {
+      "bilibili_space": "https://space.bilibili.com/365372809"
+    }
+  },
+  {
+    "name": "大田说英超",
+    "platform": "bilibili",
+    "room_id": "",
+    "uid": 494593194,
+    "desc": "B站足球技战术分析UP主，深耕英超战术分析，系列节目《大田说英超》广受好评。",
+    "tags": ["英超", "战术分析"],
+    "avatar": "",
+    "note": "以视频制作为主",
+    "links": {
+      "bilibili_space": "https://space.bilibili.com/494593194"
+    }
+  },
+  {
+    "name": "地上足球888",
+    "platform": "bilibili",
+    "room_id": "",
+    "uid": 550674844,
+    "desc": "李老八，抽象足球文化代表人物，地上足球系列创始人，风格独特幽默。",
+    "tags": ["抽象", "幽默", "地上足球"],
+    "avatar": "",
+    "note": "B站以视频投稿为主，直播多在企鹅直播平台",
+    "links": {
+      "bilibili_space": "https://space.bilibili.com/550674844"
+    }
+  },
+  {
+    "name": "评述员詹俊",
+    "platform": "migu",
+    "room_id": "",
+    "uid": "",
+    "desc": "国内顶级足球评述员，以专业精准的赛事解说闻名，英超解说标杆人物。常在咪咕视频、抖音等平台活跃。",
+    "tags": ["英超", "欧冠", "专业解说"],
+    "avatar": "",
+    "note": "未在B站开通直播间，请前往咪咕视频或抖音观看",
+    "links": {
+      "migu": "https://www.miguvideo.com/mgs/website/prd/sportsHomePage.html",
+      "weibo": "https://weibo.com/u/1664207987"
+    }
+  },
+  {
+    "name": "杨家威",
+    "platform": "bilibili",
+    "room_id": "",
+    "uid": "",
+    "desc": "退役职业足球运动员，解说风格专业独到，常分析战术细节。",
+    "tags": ["战术分析", "退役球员"],
+    "avatar": "",
+    "note": "B站直播身份未确认，请关注其社交媒体获取直播信息",
+    "links": {}
+  },
+  {
+    "name": "大连小王爱踢球",
+    "platform": "bilibili",
+    "room_id": "",
+    "uid": "",
+    "desc": "B站足球内容创作者，视频风格轻松有趣，与友利Mori等并称B站足球UP主代表。",
+    "tags": ["足球", "轻松"],
+    "avatar": "",
+    "note": "以视频制作为主，直播间号待确认",
+    "links": {}
+  },
+  {
+    "name": "北半球骚客",
+    "platform": "bilibili",
+    "room_id": "",
+    "uid": 33913124,
+    "desc": "B站足球搞笑视频创作者，远古搞笑视频大神，众多体育梗的发源地。",
+    "tags": ["搞笑", "足球梗"],
+    "avatar": "",
+    "note": "以视频制作为主",
+    "links": {
+      "bilibili_space": "https://space.bilibili.com/33913124"
+    }
+  },
+  {
+    "name": "咪咕体育直播",
+    "platform": "migu",
+    "room_id": "",
+    "uid": "",
+    "desc": "咪咕视频体育频道，覆盖中超、英超、欧冠、世界杯等顶级赛事，詹俊、张路等名嘴解说，免费高清直播。",
+    "tags": ["中超", "英超", "欧冠", "世界杯", "免费", "高清"],
+    "avatar": "",
+    "note": "咪咕体育官方直播入口，多路解说可选",
+    "links": {
+      "migu": "https://www.miguvideo.com/mgs/website/prd/sportsHomePage.html",
+      "migu_web": "https://www.migu.cn/video.html"
+    }
+  },
+  {
+    "name": "CCTV5体育频道",
+    "platform": "cctv",
+    "room_id": "",
+    "uid": "",
+    "desc": "央视体育频道，每周精选2-3场英超/欧冠等焦点赛事免费播出，信号最稳延迟最低。",
+    "tags": ["英超", "欧冠", "免费", "央视"],
+    "avatar": "",
+    "note": "通过央视频App或CCTV5电视频道观看",
+    "links": {
+      "yangshipin": "https://www.yangshipin.cn/tv/home?pid=600001859",
+      "cctv": "https://tv.cctv.com/live/cctv5/"
+    }
+  },
+  {
+    "name": "詹俊抖音直播",
+    "platform": "douyin",
+    "room_id": "52349692163",
+    "uid": "",
+    "desc": "评述员詹俊抖音直播间，英超欧冠等赛事解说，抖音搜索“评述员詹俊”关注。",
+    "tags": ["英超", "欧冠", "专业解说", "抖音"],
+    "avatar": "",
+    "note": "抖音直播，点击延迟播放可直接拉流",
+    "links": {
+      "douyin_live": "https://live.douyin.com/52349692163"
+    }
+  }
+]

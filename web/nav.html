@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>足球解说导航 — 直播延迟播放</title>
+<style>
+:root{--bg:#0a0a1a;--bg2:#101028;--card:#151530;--card2:#1a1a38;--border:#252548;--border2:#2a2a55;--text:#d0d0e0;--sub:#7a7a9a;--pri:#00B4D8;--pri2:#0096C7;--pri-dim:rgba(0,180,216,.12);--accent:#FF2D55;--green:#00FF88;--orange:#FFA500;--purple:#7B61FF;--radius:12px;--radius-sm:8px;--radius-lg:18px;--max-w:1100px}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+a{color:var(--pri);text-decoration:none;transition:color .2s}
+a:hover{color:var(--green)}
+
+/* Nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,26,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-inner{max-width:var(--max-w);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px}
+.nav-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;color:#fff;text-decoration:none}
+.nav-brand img{width:32px;height:32px;border-radius:8px}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-links a{color:var(--sub);font-size:.9rem;font-weight:500;transition:color .2s;text-decoration:none}
+.nav-links a:hover{color:#fff}
+.nav-links a.active{color:var(--pri)}
+.nav-cta{padding:8px 20px;border-radius:var(--radius-sm);background:var(--pri);color:#000!important;font-weight:700;font-size:.85rem}
+.nav-cta:hover{background:var(--green);color:#000!important}
+@media(max-width:768px){.nav-links{display:none}.nav-inner{padding:0 16px}}
+
+/* Hero */
+.hero{min-height:320px;display:flex;align-items:center;justify-content:center;position:relative;padding:100px 24px 40px;text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(0,180,216,.08) 0%,transparent 60%),var(--bg)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,rgba(0,180,216,.06) 0%,transparent 40%),radial-gradient(circle at 80% 70%,rgba(255,45,85,.05) 0%,transparent 40%);pointer-events:none}
+.hero-content{position:relative;max-width:800px;z-index:1}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:20px;background:var(--pri-dim);border:1px solid rgba(0,180,216,.3);font-size:.8rem;color:var(--pri);font-weight:600;margin-bottom:16px}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.hero h1{font-size:2.4rem;font-weight:800;color:#fff;line-height:1.2;margin-bottom:12px;letter-spacing:-.02em}
+.hero h1 span{background:linear-gradient(135deg,var(--pri),var(--green));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{font-size:1rem;color:var(--sub);max-width:560px;margin:0 auto}
+.hero-stats{display:flex;gap:32px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+.hero-stat{text-align:center}
+.hero-stat .num{font-size:1.6rem;font-weight:800;color:#fff}
+.hero-stat .num span{color:var(--pri)}
+.hero-stat .label{font-size:.75rem;color:var(--sub);margin-top:2px}
+@media(max-width:640px){.hero h1{font-size:1.8rem}.hero-stats{gap:16px}}
+
+/* Section */
+.section{padding:40px 24px;max-width:var(--max-w);margin:0 auto}
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px}
+.section-title{font-size:1.4rem;font-weight:700;color:#fff}
+.section-actions{display:flex;gap:8px;align-items:center}
+.filter-btn{padding:6px 14px;border-radius:6px;border:1px solid var(--border2);background:var(--bg2);color:var(--sub);cursor:pointer;font-size:.82rem;font-weight:600;transition:all .2s;font-family:inherit}
+.filter-btn:hover{border-color:var(--pri);color:var(--pri)}
+.filter-btn.active{background:var(--pri);color:#000;border-color:var(--pri)}
+
+/* Anchor Grid */
+.anchor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.anchor-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;transition:all .3s;position:relative;overflow:hidden}
+.anchor-card:hover{border-color:var(--pri);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.anchor-card.live{border-color:var(--green);box-shadow:0 0 0 1px rgba(0,255,136,.2),0 8px 24px rgba(0,255,136,.05)}
+
+/* Live indicator strip */
+.live-strip{position:absolute;top:0;left:0;right:0;height:3px;background:var(--border);border-radius:var(--radius) var(--radius) 0 0}
+.anchor-card.live .live-strip{background:linear-gradient(90deg,var(--green),var(--pri),var(--green));background-size:200% 100%;animation:shimmer 3s linear infinite}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+.anchor-head{display:flex;align-items:flex-start;gap:12px;margin-bottom:14px}
+.anchor-avatar{width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--card2),var(--border2));display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;overflow:hidden}
+.anchor-avatar img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+.anchor-info{flex:1;min-width:0}
+.anchor-name{font-weight:700;color:#fff;font-size:1rem;display:flex;align-items:center;gap:8px}
+.anchor-status{display:inline-flex;align-items:center;gap:5px;font-size:.72rem;padding:2px 8px;border-radius:4px;font-weight:600}
+.anchor-status.live{background:rgba(0,255,136,.12);color:var(--green)}
+.anchor-status.offline{background:rgba(122,122,154,.15);color:var(--sub)}
+.anchor-status.loading{background:rgba(255,165,0,.12);color:var(--orange)}
+.anchor-status .pulse-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.anchor-status.live .pulse-dot{animation:pulse 1.5s infinite}
+.anchor-platform{font-size:.72rem;color:var(--sub);margin-top:2px}
+.anchor-title{font-size:.85rem;color:var(--text);margin-bottom:8px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+.anchor-title.live-title{color:var(--green)}
+.anchor-desc{font-size:.78rem;color:var(--sub);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:12px}
+.anchor-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.tag{font-size:.68rem;padding:2px 8px;border-radius:4px;background:rgba(0,180,216,.08);color:var(--pri);white-space:nowrap}
+.anchor-actions{display:flex;gap:8px}
+.anchor-btn{padding:8px 14px;border-radius:8px;border:none;cursor:pointer;font-size:.82rem;font-weight:600;transition:all .2s;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:5px}
+.anchor-btn-primary{background:var(--pri);color:#000}
+.anchor-btn-primary:hover{background:var(--green)}
+.anchor-btn-primary:disabled{background:var(--border2);color:var(--sub);cursor:not-allowed}
+.anchor-btn-secondary{background:var(--bg2);color:var(--text);border:1px solid var(--border2)}
+.anchor-btn-secondary:hover{border-color:var(--pri);color:var(--pri)}
+.anchor-meta{display:flex;gap:12px;font-size:.72rem;color:var(--sub);margin-top:10px}
+.anchor-meta-item{display:flex;align-items:center;gap:4px}
+
+/* Loading skeleton */
+.skeleton-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;height:200px}
+.skeleton-line{height:12px;border-radius:4px;background:linear-gradient(90deg,var(--card2) 25%,var(--border2) 50%,var(--card2) 75%);background-size:200% 100%;animation:skel 1.5s infinite;margin-bottom:8px}
+@keyframes skel{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* Empty state */
+.empty-state{text-align:center;padding:60px 24px;color:var(--sub)}
+.empty-state .icon{font-size:3rem;margin-bottom:12px;opacity:.5}
+
+/* Toast */
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--card);border:1px solid var(--border2);border-radius:12px;padding:14px 24px;color:var(--text);font-size:.9rem;box-shadow:0 8px 32px rgba(0,0,0,.4);transition:transform .3s;z-index:200;max-width:90vw}
+.toast.show{transform:translateX(-50%) translateY(0)}
+.toast.success{border-color:var(--green)}
+.toast.error{border-color:var(--accent)}
+
+/* Submit Box */
+.submit-box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px;max-width:680px;margin:0 auto}
+.submit-header{display:flex;gap:16px;align-items:flex-start;margin-bottom:24px}
+.submit-icon{font-size:2rem;flex-shrink:0}
+.submit-title{font-size:1.2rem;font-weight:700;color:#fff}
+.submit-desc{font-size:.85rem;color:var(--sub);margin-top:4px;line-height:1.5}
+.submit-form{display:flex;flex-direction:column;gap:16px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.form-row{grid-template-columns:1fr}}
+.form-group{display:flex;flex-direction:column;gap:6px}
+.form-group label{font-size:.82rem;color:var(--sub);font-weight:600}
+.form-group .req{color:var(--accent)}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:10px 14px;background:var(--bg2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-size:.9rem;font-family:inherit;transition:border-color .2s}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{outline:none;border-color:var(--pri)}
+.form-group textarea{resize:vertical;min-height:60px}
+.submit-btn{padding:12px 28px;border-radius:var(--radius-sm);border:none;background:var(--pri);color:#000;font-weight:700;font-size:.95rem;cursor:pointer;transition:all .2s;font-family:inherit;align-self:flex-start}
+.submit-btn:hover{background:var(--green)}
+.submit-btn:disabled{background:var(--border2);color:var(--sub);cursor:not-allowed}
+
+/* Footer */
+.footer{margin-top:40px;padding:24px;text-align:center;color:var(--sub);font-size:.8rem;border-top:1px solid var(--border)}
+.footer a{color:var(--pri)}
+.footer .links{display:flex;gap:16px;justify-content:center;margin-top:8px}
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a class="nav-brand" href="/"><img src="logo.png" alt="logo">直播延迟播放</a>
+    <div class="nav-links">
+      <a href="/">▶ 播放器</a>
+      <a href="/nav" class="active">⚽ 解说导航</a>
+      <a href="https://足球闹钟.top/" target="_blank">⏰ 足球闹钟</a>
+      <a href="/" class="nav-cta">打开播放器</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-content">
+    <div class="hero-badge"><span class="dot"></span> 实时直播状态检测</div>
+    <h1>⚽ 足球解说 <span>导航站</span></h1>
+    <p class="hero-sub">全网知名足球解说主播一站聚合，实时检测B站直播状态，一键切换延迟播放，咪咕/CCTV5官方直播入口</p>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num" id="statTotal">-</div><div class="label">收录主播</div></div>
+      <div class="hero-stat"><div class="num" id="statLive"><span>-</span></div><div class="label">正在直播</div></div>
+      <div class="hero-stat"><div class="num" id="statUpdated">-</div><div class="label">最后更新</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Anchors -->
+<section class="section">
+  <div class="section-header">
+    <div class="section-title">解说主播</div>
+    <div class="section-actions">
+      <button class="filter-btn active" data-filter="all">全部</button>
+      <button class="filter-btn" data-filter="live">🟢 直播中</button>
+      <button class="filter-btn" data-filter="offline">未开播</button>
+      <button class="filter-btn" data-filter="trackable">可查状态</button>
+      <button class="filter-btn" onclick="refreshAll()" id="refreshBtn">🔄 刷新</button>
+    </div>
+  </div>
+  <div class="anchor-grid" id="anchorGrid">
+    <!-- Loading skeletons -->
+    <div class="skeleton-card"><div class="skeleton-line" style="width:60%"></div><div class="skeleton-line" style="width:80%"></div><div class="skeleton-line" style="width:40%"></div></div>
+    <div class="skeleton-card"><div class="skeleton-line" style="width:60%"></div><div class="skeleton-line" style="width:80%"></div><div class="skeleton-line" style="width:40%"></div></div>
+    <div class="skeleton-card"><div class="skeleton-line" style="width:60%"></div><div class="skeleton-line" style="width:80%"></div><div class="skeleton-line" style="width:40%"></div></div>
+  </div>
+</section>
+
+<!-- Submit Anchor -->
+<section class="section" id="submit-section">
+  <div class="submit-box">
+    <div class="submit-header">
+      <div class="submit-icon">📢</div>
+      <div>
+        <div class="submit-title">提供主播信息</div>
+        <div class="submit-desc">发现了一位优秀的足球解说主播？请在下方告诉我们，审核通过后会添加到导航列表中</div>
+      </div>
+    </div>
+    <form id="submitForm" class="submit-form">
+      <div class="form-row">
+        <div class="form-group">
+          <label>主播名称 <span class="req">*</span></label>
+          <input type="text" id="subName" placeholder="如：咖啡醉足球" required>
+        </div>
+        <div class="form-group">
+          <label>直播平台 <span class="req">*</span></label>
+          <select id="subPlatform">
+            <option value="bilibili">B站</option>
+            <option value="migu">咪咕视频</option>
+            <option value="douyin">抖音</option>
+            <option value="cctv">CCTV/央视频</option>
+            <option value="other">其他</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>房间号 / 直播间ID</label>
+          <input type="text" id="subRoomId" placeholder="B站房间号，如：22466417">
+        </div>
+        <div class="form-group">
+          <label>UID / 主页链接</label>
+          <input type="text" id="subUid" placeholder="B站UID或主页链接">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>主播简介</label>
+        <textarea id="subDesc" rows="2" placeholder="简单介绍这位主播的风格、特点..."></textarea>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>标签</label>
+          <input type="text" id="subTags" placeholder="英超,欧冠,世界杯">
+        </div>
+        <div class="form-group">
+          <label>其他直播链接</label>
+          <input type="text" id="subLinks" placeholder="咪咕/微博等链接">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>你的联系方式（选填）</label>
+        <input type="text" id="subContact" placeholder="方便我们反馈审核结果">
+      </div>
+      <button type="submit" class="submit-btn" id="submitBtn">📤 提交主播信息</button>
+    </form>
+  </div>
+</section>
+
+<!-- Footer -->
+<div class="footer">
+  <div>直播延迟播放器 — 足球解说导航站</div>
+  <div class="links">
+    <a href="/">▶ 播放器主页</a>
+    <a href="https://足球闹钟.top/" target="_blank">⏰ 足球闹钟App</a>
+  </div>
+  <div style="margin-top:8px;font-size:.72rem;opacity:.6">直播状态数据来自B站开放API，仅供参考。如主播未在B站直播，请前往对应平台观看。</div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+let anchors = [];
+let liveData = {};
+let currentFilter = 'all';
+
+// Load anchors
+async function loadAnchors() {
+  try {
+    const resp = await fetch('/anchors.json');
+    anchors = await resp.json();
+    renderAnchors();
+    // Then fetch live status for all anchors with room_id
+    refreshAll();
+  } catch(e) {
+    console.error('Failed to load anchors:', e);
+    document.getElementById('anchorGrid').innerHTML = '<div class="empty-state"><div class="icon">⚠️</div><p>加载失败，请刷新重试</p></div>';
+  }
+}
+
+// Fetch live status for all anchors
+async function refreshAll() {
+  const btn = document.getElementById('refreshBtn');
+  btn.textContent = '⏳ 加载中...';
+  btn.disabled = true;
+
+  const withRoom = anchors.filter(a => a.room_id && (a.platform === 'bilibili' || !a.platform));
+  const ids = withRoom.map(a => a.room_id).join(',');
+
+  if (!ids) {
+    btn.textContent = '🔄 刷新';
+    btn.disabled = false;
+    showToast('暂无已配置房间号的B站主播', 'error');
+    return;
+  }
+
+  try {
+    const resp = await fetch('/api/live-status?ids=' + encodeURIComponent(ids));
+    const data = await resp.json();
+    liveData = data.results || {};
+    renderAnchors();
+    updateStats();
+    btn.textContent = '🔄 刷新';
+    btn.disabled = false;
+  } catch(e) {
+    console.error('Failed to fetch live status:', e);
+    btn.textContent = '🔄 刷新';
+    btn.disabled = false;
+    showToast('状态获取失败，请检查服务是否运行', 'error');
+  }
+}
+
+// Get status for an anchor
+function getStatus(anchor) {
+  if (!anchor.room_id) return { status: 'no_room', label: '未配置', cls: 'loading' };
+  // 抖音主播暂不支持状态查询，直接显示可播放
+  if (anchor.platform === 'douyin') return { status: 'douyin', label: '▶ 可播放', cls: 'live', data: null };
+  const d = liveData[anchor.room_id];
+  if (!d) return { status: 'loading', label: '查询中', cls: 'loading' };
+  if (d.live_status === 1) return { status: 'live', label: '🟢 直播中', cls: 'live', data: d };
+  if (d.live_status === 0) return { status: 'offline', label: '未开播', cls: 'offline', data: d };
+  if (d.live_status === 2) return { status: 'round', label: '🔵 轮播中', cls: 'live', data: d };
+  return { status: 'error', label: '查询失败', cls: 'offline' };
+}
+
+// Render anchor cards
+function renderAnchors() {
+  const grid = document.getElementById('anchorGrid');
+  const filtered = anchors.filter(a => {
+    if (currentFilter === 'all') return true;
+    if (currentFilter === 'live') return getStatus(a).status === 'live' || getStatus(a).status === 'round' || getStatus(a).status === 'douyin';
+    if (currentFilter === 'offline') return getStatus(a).status === 'offline';
+    if (currentFilter === 'trackable') return !!a.room_id;
+    return true;
+  });
+
+  if (filtered.length === 0) {
+    grid.innerHTML = '<div class="empty-state"><div class="icon">🔍</div><p>没有符合条件的主播</p></div>';
+    return;
+  }
+
+  grid.innerHTML = filtered.map(a => {
+    const st = getStatus(a);
+    const isLive = st.status === 'live' || st.status === 'round' || st.status === 'douyin';
+    const liveTitle = st.data ? st.data.title : '';
+    const online = st.data ? st.data.online : 0;
+    const liveTime = st.data && st.data.live_time ? st.data.live_time : '';
+    const cover = st.data && st.data.cover ? st.data.cover : (a.avatar || '');
+    const initials = a.name.charAt(0);
+
+    return `
+    <div class="anchor-card ${isLive ? 'live' : ''}">
+      <div class="live-strip"></div>
+      <div class="anchor-head">
+        <div class="anchor-avatar">
+          ${cover ? `<img src="${cover}" alt="${a.name}" onerror="this.style.display='none';this.parentElement.textContent='${initials}'">` : initials}
+        </div>
+        <div class="anchor-info">
+          <div class="anchor-name">
+            ${a.name}
+            <span class="anchor-status ${st.cls}"><span class="pulse-dot"></span>${st.label}</span>
+          </div>
+          <div class="anchor-platform">${a.platform === 'bilibili' ? 'B站直播' : a.platform === 'douyin' ? '抖音直播' : a.platform === 'migu' ? '咪咕视频' : a.platform === 'cctv' ? 'CCTV/央视频' : a.platform} ${a.room_id ? '· 房间号 ' + a.room_id : '· 未配置房间号'}</div>
+        </div>
+      </div>
+      ${liveTitle ? `<div class="anchor-title live-title">📺 ${liveTitle}</div>` : ''}
+      <div class="anchor-desc">${a.desc || ''}</div>
+      <div class="anchor-tags">
+        ${(a.tags || []).map(t => `<span class="tag">${t}</span>`).join('')}
+      </div>
+      <div class="anchor-actions">
+        ${a.room_id ? `
+          <button class="anchor-btn anchor-btn-primary" ${!isLive ? 'disabled' : ''} onclick="playWithDelay('${a.room_id}', '${a.name}', '${a.platform}')">
+            ▶ 延迟播放
+          </button>
+          <a class="anchor-btn anchor-btn-secondary" href="${a.platform === 'douyin' ? 'https://live.douyin.com/' + a.room_id : a.platform === 'bilibili' || !a.platform ? 'https://live.bilibili.com/' + a.room_id : '#'}" target="_blank">🔗 原直播间</a>
+        ` : ``}
+        ${a.links && a.links.migu ? `<a class="anchor-btn anchor-btn-secondary" href="${a.links.migu}" target="_blank" style="background:rgba(255,107,107,.12);color:#ff6b6b;border-color:rgba(255,107,107,.3)">📱 咪咕直播</a>` : ''}
+        ${a.links && a.links.yangshipin ? `<a class="anchor-btn anchor-btn-secondary" href="${a.links.yangshipin}" target="_blank">📺 央视频</a>` : ''}
+        ${a.links && a.links.cctv ? `<a class="anchor-btn anchor-btn-secondary" href="${a.links.cctv}" target="_blank">📺 CCTV5</a>` : ''}
+        ${!a.room_id && a.uid ? `<a class="anchor-btn anchor-btn-secondary" href="https://space.bilibili.com/${a.uid}" target="_blank">🔗 主页</a>` : ''}
+        ${!a.room_id && a.note && !a.links ? `<span style="font-size:.75rem;color:var(--sub);align-self:center">${a.note}</span>` : ''}
+      </div>
+      ${isLive && online ? `
+        <div class="anchor-meta">
+          <div class="anchor-meta-item">👥 ${formatNum(online)} 在线</div>
+          ${liveTime && liveTime !== '0000-00-00 00:00:00' ? `<div class="anchor-meta-item">⏰ ${liveTime}</div>` : ''}
+        </div>
+      ` : ''}
+    </div>`;
+  }).join('');
+}
+
+// Format number
+function formatNum(n) {
+  if (n >= 10000) return (n / 10000).toFixed(1) + '万';
+  return n.toString();
+}
+
+// Update stats
+function updateStats() {
+  const total = anchors.length;
+  const live = anchors.filter(a => {
+    const st = getStatus(a);
+    return st.status === 'live' || st.status === 'round';
+  }).length;
+  document.getElementById('statTotal').textContent = total;
+  document.getElementById('statLive').innerHTML = `<span>${live}</span>`;
+  const now = new Date();
+  document.getElementById('statUpdated').textContent = now.toLocaleTimeString('zh-CN', {hour:'2-digit',minute:'2-digit'});
+}
+
+// Play with delay - redirect to main player with URL pre-filled
+function playWithDelay(roomId, name, platform) {
+  let url;
+  if (platform === 'douyin') {
+    url = 'https://live.douyin.com/' + roomId;
+  } else {
+    url = 'https://live.bilibili.com/' + roomId;
+  }
+  // Navigate to main player with URL param
+  window.location.href = '/?url=' + encodeURIComponent(url);
+}
+
+// Filter buttons
+document.querySelectorAll('.filter-btn[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderAnchors();
+  });
+});
+
+// Toast
+function showToast(msg, type) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + (type || '');
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Auto refresh every 60s
+setInterval(() => {
+  if (document.visibilityState === 'visible') refreshAll();
+}, 60000);
+
+// Submit anchor form
+document.getElementById('submitForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ 提交中...';
+
+  const data = {
+    name: document.getElementById('subName').value.trim(),
+    platform: document.getElementById('subPlatform').value,
+    room_id: document.getElementById('subRoomId').value.trim(),
+    uid: document.getElementById('subUid').value.trim(),
+    desc: document.getElementById('subDesc').value.trim(),
+    tags: document.getElementById('subTags').value.trim(),
+    links_input: document.getElementById('subLinks').value.trim(),
+    contact: document.getElementById('subContact').value.trim(),
+    submitted_at: new Date().toISOString()
+  };
+
+  try {
+    const resp = await fetch('/api/anchor-submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data)
+    });
+    const result = await resp.json();
+    if (result.ok) {
+      showToast('✅ 提交成功！感谢您的提供，我们会尽快审核', 'success');
+      document.getElementById('submitForm').reset();
+    } else {
+      showToast('提交失败: ' + (result.error || '未知错误'), 'error');
+    }
+  } catch(err) {
+    showToast('提交失败，请检查网络连接', 'error');
+  }
+  btn.disabled = false;
+  btn.textContent = '📤 提交主播信息';
+});
+
+// Init
+loadAnchors();
+</script>
+</body>
+</html>

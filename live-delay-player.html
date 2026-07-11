@@ -1,0 +1,574 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>直播延迟播放器 — 任意直播源延迟观看 | 免费开源</title>
+<meta name="description" content="粘贴直播链接，设置延迟时间，像看回放一样看直播。支持B站/咪咕/飞速直播及任意m3u8/flv源，纯本地运行，免费开源。">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a1a;--bg2:#101028;--card:#151530;--card2:#1a1a38;--border:#252548;--border2:#2a2a55;
+  --text:#d0d0e0;--sub:#7a7a9a;--pri:#00B4D8;--pri2:#0096C7;--pri-dim:rgba(0,180,216,.12);
+  --accent:#FF2D55;--green:#00FF88;--orange:#FFA500;--purple:#7B61FF;
+  --radius:12px;--radius-sm:8px;--radius-lg:18px;--max-w:1100px;
+}
+html{scroll-behavior:smooth}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;overflow-x:hidden}
+a{color:var(--pri);text-decoration:none;transition:color .2s}
+a:hover{color:var(--green)}
+
+/* Nav */
+.nav{position:fixed;top:0;left:0;right:0;z-index:100;background:rgba(10,10,26,.85);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--border)}
+.nav-inner{max-width:var(--max-w);margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px}
+.nav-brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.1rem;color:#fff;text-decoration:none}
+.nav-brand img{width:32px;height:32px;border-radius:8px}
+.nav-links{display:flex;gap:28px;align-items:center}
+.nav-links a{color:var(--sub);font-size:.9rem;font-weight:500;transition:color .2s;text-decoration:none}
+.nav-links a:hover{color:#fff}
+.nav-cta{padding:8px 20px;border-radius:var(--radius-sm);background:var(--pri);color:#000!important;font-weight:700;font-size:.85rem}
+.nav-cta:hover{background:var(--green);color:#000!important}
+@media(max-width:768px){.nav-links{display:none}.nav-inner{padding:0 16px}}
+
+/* Hero */
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;position:relative;padding:100px 24px 60px;text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(0,180,216,.08) 0%,transparent 60%),var(--bg)}
+.hero::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 30%,rgba(0,180,216,.06) 0%,transparent 40%),radial-gradient(circle at 80% 70%,rgba(255,45,85,.05) 0%,transparent 40%);pointer-events:none}
+.hero-content{position:relative;max-width:800px;z-index:1}
+.hero-badge{display:inline-flex;align-items:center;gap:8px;padding:6px 16px;border-radius:20px;background:var(--pri-dim);border:1px solid rgba(0,180,216,.3);font-size:.8rem;color:var(--pri);font-weight:600;margin-bottom:24px}
+.hero-badge .dot{width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite}
+.hero h1{font-size:3.2rem;font-weight:800;color:#fff;line-height:1.15;margin-bottom:20px;letter-spacing:-.02em}
+.hero h1 span{background:linear-gradient(135deg,var(--pri),var(--green));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.hero-sub{font-size:1.2rem;color:var(--sub);margin-bottom:36px;max-width:600px;margin-left:auto;margin-right:auto}
+.hero-actions{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:48px}
+.btn-primary{padding:14px 32px;border-radius:var(--radius);background:linear-gradient(135deg,var(--pri),var(--pri2));color:#fff;font-weight:700;font-size:1rem;border:none;cursor:pointer;transition:transform .2s,box-shadow .2s;box-shadow:0 4px 24px rgba(0,180,216,.3);text-decoration:none;display:inline-block}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,180,216,.4);color:#fff}
+.btn-secondary{padding:14px 32px;border-radius:var(--radius);background:transparent;color:#fff;font-weight:600;font-size:1rem;border:1px solid var(--border2);cursor:pointer;transition:border-color .2s,background .2s;text-decoration:none;display:inline-block}
+.btn-secondary:hover{border-color:var(--pri);background:var(--pri-dim);color:#fff}
+.hero-stats{display:flex;gap:48px;justify-content:center;flex-wrap:wrap}
+.hero-stat{text-align:center}
+.hero-stat .num{font-size:2.2rem;font-weight:800;color:#fff}
+.hero-stat .num span{color:var(--pri)}
+.hero-stat .label{font-size:.85rem;color:var(--sub);margin-top:4px}
+@media(max-width:640px){.hero h1{font-size:2.2rem}.hero-stats{gap:24px}}
+
+/* Section */
+.section{padding:80px 24px;max-width:var(--max-w);margin:0 auto}
+.section-tag{display:inline-block;font-size:.75rem;font-weight:700;color:var(--pri);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}
+.section-title{font-size:2rem;font-weight:700;color:#fff;margin-bottom:12px;line-height:1.3}
+.section-desc{font-size:1.05rem;color:var(--sub);margin-bottom:48px;max-width:600px}
+
+/* Features */
+.features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feature-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:28px 24px;transition:transform .25s,border-color .25s,box-shadow .25s}
+.feature-card:hover{transform:translateY(-4px);border-color:var(--pri);box-shadow:0 8px 32px rgba(0,180,216,.08)}
+.feature-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin-bottom:16px}
+.feature-icon.c1{background:rgba(0,180,216,.12);color:var(--pri)}
+.feature-icon.c2{background:rgba(255,45,85,.12);color:var(--accent)}
+.feature-icon.c3{background:rgba(0,255,136,.12);color:var(--green)}
+.feature-icon.c4{background:rgba(255,165,0,.12);color:var(--orange)}
+.feature-icon.c5{background:rgba(123,97,255,.12);color:var(--purple)}
+.feature-icon.c6{background:rgba(0,180,216,.12);color:var(--pri)}
+.feature-card h3{font-size:1.1rem;font-weight:600;color:#fff;margin-bottom:8px}
+.feature-card p{font-size:.9rem;color:var(--sub);line-height:1.6}
+@media(max-width:900px){.features-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.features-grid{grid-template-columns:1fr}}
+
+/* How */
+.how{background:var(--bg2);padding:80px 0}
+.how-inner{max-width:var(--max-w);margin:0 auto;padding:0 24px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:step}
+.step{position:relative;text-align:center}
+.step-num{width:56px;height:56px;border-radius:50%;background:var(--card);border:2px solid var(--pri);display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:800;color:var(--pri);margin:0 auto 16px;counter-increment:step}
+.step-num::before{content:counter(step)}
+.step h3{font-size:1rem;font-weight:600;color:#fff;margin-bottom:6px}
+.step p{font-size:.85rem;color:var(--sub);line-height:1.5}
+.step::after{content:"";position:absolute;top:28px;right:-50%;width:100%;height:2px;background:linear-gradient(90deg,var(--pri),transparent);z-index:0}
+.step:last-child::after{display:none}
+@media(max-width:768px){.steps{grid-template-columns:repeat(2,1fr)}.step::after{display:none}}
+
+/* Platforms */
+.platforms-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.platform-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;display:flex;align-items:center;gap:16px;transition:border-color .2s}
+.platform-card:hover{border-color:var(--pri)}
+.platform-logo{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:700;flex-shrink:0}
+.platform-logo.bili{background:#00A1D6;color:#fff}
+.platform-logo.migu{background:#FF6B00;color:#fff}
+.platform-logo.fszb{background:#00C864;color:#fff}
+.platform-logo.raw{background:#555;color:#fff}
+.platform-logo.ext{background:var(--purple);color:#fff}
+.platform-info h3{font-size:.95rem;font-weight:600;color:#fff}
+.platform-info p{font-size:.8rem;color:var(--sub);margin-top:2px}
+@media(max-width:768px){.platforms-grid{grid-template-columns:1fr}}
+
+/* Screenshots */
+.shots{background:var(--bg2);padding:80px 0}
+.shots-inner{max-width:var(--max-w);margin:0 auto;padding:0 24px}
+.shots-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.shot-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;transition:transform .25s,border-color .25s}
+.shot-card:hover{transform:translateY(-3px);border-color:var(--pri)}
+.shot-img{aspect-ratio:16/10;background:linear-gradient(135deg,var(--bg2),var(--card2));display:flex;align-items:center;justify-content:center;font-size:2.5rem}
+.shot-body{padding:16px 20px}
+.shot-body h3{font-size:.95rem;font-weight:600;color:#fff;margin-bottom:4px}
+.shot-body p{font-size:.82rem;color:var(--sub)}
+@media(max-width:600px){.shots-grid{grid-template-columns:1fr}}
+
+/* Extension */
+.ext-section{padding:80px 24px;max-width:var(--max-w);margin:0 auto}
+.ext-card{background:linear-gradient(135deg,var(--card),var(--card2));border:1px solid var(--border2);border-radius:var(--radius-lg);padding:40px;display:flex;align-items:center;gap:40px}
+.ext-text{flex:1}
+.ext-text .section-tag{margin-bottom:8px}
+.ext-text h2{font-size:1.8rem;font-weight:700;color:#fff;margin-bottom:12px}
+.ext-text p{color:var(--sub);font-size:.95rem;line-height:1.7;margin-bottom:20px}
+.ext-features{list-style:none;display:flex;flex-direction:column;gap:8px}
+.ext-features li{display:flex;align-items:center;gap:8px;font-size:.88rem;color:var(--text)}
+.ext-features li::before{content:"✅";font-size:.8rem}
+.ext-visual{width:200px;flex-shrink:0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.ext-visual img{width:120px;height:120px;border-radius:20px;border:2px solid var(--border2)}
+.ext-visual .badge{font-size:.75rem;color:var(--sub);text-align:center}
+@media(max-width:768px){.ext-card{flex-direction:column;text-align:center}.ext-visual{width:auto}}
+
+/* Tech */
+.tech-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.tech-item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:20px;text-align:center}
+.tech-item .tech-icon{font-size:1.8rem;margin-bottom:8px}
+.tech-item h3{font-size:.85rem;font-weight:600;color:#fff;margin-bottom:4px}
+.tech-item p{font-size:.75rem;color:var(--sub)}
+@media(max-width:768px){.tech-grid{grid-template-columns:repeat(2,1fr)}}
+
+/* Download */
+.download{background:var(--bg2);padding:80px 0}
+.download-inner{max-width:var(--max-w);margin:0 auto;padding:0 24px;text-align:center}
+.dl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:800px;margin:0 auto}
+.dl-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:24px 20px;text-align:center;transition:border-color .2s,transform .2s}
+.dl-card:hover{border-color:var(--pri);transform:translateY(-2px)}
+.dl-icon{font-size:2rem;margin-bottom:10px}
+.dl-card h3{font-size:.95rem;font-weight:600;color:#fff;margin-bottom:4px}
+.dl-card p{font-size:.8rem;color:var(--sub);margin-bottom:12px}
+.dl-card a{display:inline-block;padding:8px 20px;border-radius:var(--radius-sm);background:var(--pri-dim);color:var(--pri);font-size:.82rem;font-weight:600;transition:background .2s;text-decoration:none}
+.dl-card a:hover{background:var(--pri);color:#000}
+@media(max-width:600px){.dl-grid{grid-template-columns:1fr}}
+
+/* FAQ */
+.faq-list{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.faq-item{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.faq-q{padding:18px 24px;font-weight:600;color:#fff;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:.95rem;user-select:none;transition:background .2s}
+.faq-q:hover{background:var(--card2)}
+.faq-q .arrow{transition:transform .3s;color:var(--pri)}
+.faq-item.open .faq-q .arrow{transform:rotate(180deg)}
+.faq-a{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.faq-item.open .faq-a{max-height:300px}
+.faq-a-inner{padding:0 24px 18px;color:var(--sub);font-size:.88rem;line-height:1.7}
+
+/* Footer */
+.footer{background:var(--bg2);border-top:1px solid var(--border);padding:40px 24px 20px}
+.footer-inner{max-width:var(--max-w);margin:0 auto}
+.footer-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:24px;margin-bottom:28px}
+.footer-brand{display:flex;align-items:center;gap:12px}
+.footer-brand img{width:40px;height:40px;border-radius:10px}
+.footer-brand-text h3{font-size:1rem;color:#fff;font-weight:700}
+.footer-brand-text p{font-size:.78rem;color:var(--sub);margin-top:2px}
+.footer-links{display:flex;gap:32px;flex-wrap:wrap}
+.footer-links a{color:var(--sub);font-size:.85rem;transition:color .2s;text-decoration:none}
+.footer-links a:hover{color:var(--pri)}
+.footer-sister{display:flex;align-items:center;gap:12px;padding:16px 20px;background:var(--card);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:20px}
+.footer-sister .avatar{width:40px;height:40px;border-radius:8px;background:linear-gradient(135deg,#FF2D55,#FF6B6B);display:flex;align-items:center;justify-content:center;font-size:1.1rem;flex-shrink:0}
+.footer-sister-info h4{font-size:.88rem;color:#fff;font-weight:600}
+.footer-sister-info h4 a{color:var(--pri)}
+.footer-sister-info p{font-size:.76rem;color:var(--sub);margin-top:2px}
+.footer-bottom{text-align:center;padding-top:20px;border-top:1px solid var(--border);font-size:.8rem;color:var(--sub)}
+.footer-bottom a{color:var(--sub)}
+
+/* Animations */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp .6s ease forwards}
+</style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#top" class="nav-brand">
+      <img src="logo.png" alt="logo">
+      <span>直播延迟播放器</span>
+    </a>
+    <div class="nav-links">
+      <a href="#features">功能</a>
+      <a href="#how">原理</a>
+      <a href="#platforms">支持平台</a>
+      <a href="#extension">浏览器扩展</a>
+      <a href="#download">下载</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://www.足球闹钟.top/" style="color:var(--accent)">⚽ 足球闹钟</a>
+      <a href="#download" class="nav-cta">免费下载</a>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero" id="top">
+  <div class="hero-content fade-in">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      v3.1 稳定版 · 开源免费
+    </div>
+    <h1>直播 <span>延迟</span> 播放器</h1>
+    <p class="hero-sub">粘贴直播链接 → 设置延迟时间 → 像看回放一样看直播。支持 B站 / 咪咕 / 飞速直播及任意 m3u8 / flv 直连源，纯本地运行。</p>
+    <div class="hero-actions">
+      <a href="#download" class="btn-primary">⚡ 免费下载</a>
+      <a href="#how" class="btn-secondary">🔍 了解原理</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat"><div class="num">5<span>+</span></div><div class="label">支持平台</div></div>
+      <div class="hero-stat"><div class="num">30<span>min</span></div><div class="label">最大延迟</div></div>
+      <div class="hero-stat"><div class="num">100<span>%</span></div><div class="label">本地运行</div></div>
+      <div class="hero-stat"><div class="num">0<span>元</span></div><div class="label">完全免费</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Features -->
+<section class="section" id="features">
+  <div class="section-tag">APP FEATURES</div>
+  <h2 class="section-title">为球迷打造的 <span style="color:var(--pri)">极致体验</span></h2>
+  <p class="section-desc">看直播解说不想被剧透？想回看精彩瞬间？延迟播放器让你掌控时间。</p>
+  <div class="features-grid">
+    <div class="feature-card">
+      <div class="feature-icon c1">🔗</div>
+      <h3>粘贴即用</h3>
+      <p>输入直播链接或房间号，自动识别平台，无需手动选择源类型。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon c2">⏱️</div>
+      <h3>秒级延迟</h3>
+      <p>滑块调节 5 秒 ~ 30 分钟延迟，精确到秒。直播中实时调整，无需重载。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon c3">📺</div>
+      <h3>多平台支持</h3>
+      <p>B站直播、咪咕视频、飞速直播、直连 m3u8/flv，统一界面一键播放。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon c4">🔌</div>
+      <h3>浏览器捕获</h3>
+      <p>Chrome/Edge 扩展捕获已登录浏览器中的直播流，支持小红书等需登录平台。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon c5">🎛️</div>
+      <h3>进度微调</h3>
+      <p>0.25 秒精度的快进/后退按钮，拖动进度条自动计算偏移重建播放。</p>
+    </div>
+    <div class="feature-card">
+      <div class="feature-icon c6">💻</div>
+      <h3>纯本地运行</h3>
+      <p>无云端依赖，数据不经过第三方。FFmpeg 本地转 HLS，隐私安全。</p>
+    </div>
+  </div>
+</section>
+
+<!-- How -->
+<section class="how" id="how">
+  <div class="how-inner">
+    <div class="section-tag" style="text-align:center;display:block">HOW IT WORKS</div>
+    <h2 class="section-title" style="text-align:center">延迟播放 <span style="color:var(--pri)">工作原理</span></h2>
+    <p class="section-desc" style="text-align:center;margin-left:auto;margin-right:auto">四步完成直播延迟播放，简单到只需粘贴链接</p>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num"></div>
+        <h3>粘贴链接</h3>
+        <p>输入直播链接或房间号，自动识别平台来源</p>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <h3>设置延迟</h3>
+        <p>拖动滑块选择延迟时间，5秒到30分钟自由调节</p>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <h3>后端拉流</h3>
+        <p>FFmpeg 拉取直播流并转 HLS 分片，900片滑动窗口</p>
+      </div>
+      <div class="step">
+        <div class="step-num"></div>
+        <h3>延迟播放</h3>
+        <p>前端从 N 秒前的分片开始播放，可随时微调进度</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Platforms -->
+<section class="section" id="platforms">
+  <div class="section-tag">SUPPORTED SOURCES</div>
+  <h2 class="section-title">支持的 <span style="color:var(--pri)">直播源</span></h2>
+  <p class="section-desc">覆盖主流直播平台，也支持任意直连流地址</p>
+  <div class="platforms-grid">
+    <div class="platform-card">
+      <div class="platform-logo bili">B</div>
+      <div class="platform-info"><h3>B站直播</h3><p>live.bilibili.com 或纯房间号</p></div>
+    </div>
+    <div class="platform-card">
+      <div class="platform-logo migu">M</div>
+      <div class="platform-info"><h3>咪咕视频</h3><p>miguvideo.com 体育赛事直播</p></div>
+    </div>
+    <div class="platform-card">
+      <div class="platform-logo fszb">F</div>
+      <div class="platform-info"><h3>飞速直播</h3><p>fszb 系列体育直播平台</p></div>
+    </div>
+    <div class="platform-card">
+      <div class="platform-logo raw">H</div>
+      <div class="platform-info"><h3>直连 m3u8</h3><p>任意 HLS 直播地址</p></div>
+    </div>
+    <div class="platform-card">
+      <div class="platform-logo raw">F</div>
+      <div class="platform-info"><h3>直连 flv</h3><p>任意 FLV 直播地址</p></div>
+    </div>
+    <div class="platform-card">
+      <div class="platform-logo ext">E</div>
+      <div class="platform-info"><h3>浏览器捕获</h3><p>扩展捕获已登录页面的直播流</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- Screenshots -->
+<section class="shots" id="screenshots">
+  <div class="shots-inner">
+    <div class="section-tag" style="text-align:center;display:block">SCREENSHOTS</div>
+    <h2 class="section-title" style="text-align:center">界面 <span style="color:var(--pri)">预览</span></h2>
+    <p class="section-desc" style="text-align:center;margin-left:auto;margin-right:auto">简洁纯粹的播放器界面，一目了然</p>
+    <div class="shots-grid">
+      <div class="shot-card">
+        <div class="shot-img">📺</div>
+        <div class="shot-body"><h3>链接模式</h3><p>粘贴链接 → 选延迟 → 点播放，三步搞定</p></div>
+      </div>
+      <div class="shot-card">
+        <div class="shot-img">🔌</div>
+        <div class="shot-body"><h3>浏览器捕获模式</h3><p>扩展捕获的流自动列表，勾选即播</p></div>
+      </div>
+      <div class="shot-card">
+        <div class="shot-img">🎛️</div>
+        <div class="shot-body"><h3>进度微调面板</h3><p>0.25s ~ 15s 精确快进后退，拖拽重建</p></div>
+      </div>
+      <div class="shot-card">
+        <div class="shot-img">🧩</div>
+        <div class="shot-body"><h3>扩展弹窗</h3><p>一键开始/停止捕获，画质自选</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Extension -->
+<section class="ext-section" id="extension">
+  <div class="ext-card">
+    <div class="ext-text">
+      <div class="section-tag">BROWSER EXTENSION</div>
+      <h2>Chrome / Edge <span style="color:var(--pri)">浏览器扩展</span></h2>
+      <p>有些直播平台需要登录才能观看（如小红书）。浏览器扩展可以在你已经登录的页面中自动发现 FLV/HLS 流，转发给本地服务进行延迟播放。<strong>不接触任何账号密码</strong>，只转发视频流。</p>
+      <ul class="ext-features">
+        <li>MV3 架构，Chrome/Edge 兼容</li>
+        <li>自动发现页面中的 FLV/HLS 直播流</li>
+        <li>断线自动重连，保留 ffmpeg 进程</li>
+        <li>画质选择：原画 / 1080p / 720p</li>
+        <li>只连接 127.0.0.1，数据不出本机</li>
+      </ul>
+    </div>
+    <div class="ext-visual">
+      <img src="logo.png" alt="扩展图标">
+      <div class="badge">v0.3.3 · MV3</div>
+    </div>
+  </div>
+</section>
+
+<!-- Tech -->
+<section class="section" id="tech">
+  <div class="section-tag">TECH STACK</div>
+  <h2 class="section-title">技术 <span style="color:var(--pri)">架构</span></h2>
+  <p class="section-desc">成熟技术栈，稳定可靠</p>
+  <div class="tech-grid">
+    <div class="tech-item">
+      <div class="tech-icon">🐍</div>
+      <h3>Python + Flask</h3>
+      <p>后端 API 服务 · 端口 8090</p>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon">🎬</div>
+      <h3>FFmpeg</h3>
+      <p>直播流转 HLS · 硬件编码</p>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon">📡</div>
+      <h3>hls.js</h3>
+      <p>前端 HLS 播放 · 低延迟优化</p>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon">🧩</div>
+      <h3>Chrome MV3</h3>
+      <p>浏览器扩展 · 流捕获转发</p>
+    </div>
+  </div>
+</section>
+
+<!-- Hardware Encoding -->
+<section class="section" style="padding-top:0">
+  <div class="section-tag">HARDWARE ACCELERATION</div>
+  <h2 class="section-title">硬件编码 <span style="color:var(--pri)">全链路加速</span></h2>
+  <p class="section-desc">自动检测 GPU 硬件编码器，CPU 占用降至 5% 以下</p>
+  <div class="tech-grid">
+    <div class="tech-item">
+      <div class="tech-icon">🟢</div>
+      <h3>NVENC</h3>
+      <p>NVIDIA GPU · 最高优先级</p>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon">🔵</div>
+      <h3>QSV</h3>
+      <p>Intel 核显 · 第二优先级</p>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon">🔴</div>
+      <h3>AMF</h3>
+      <p>AMD GPU · 第三优先级</p>
+    </div>
+    <div class="tech-item">
+      <div class="tech-icon">⚪</div>
+      <h3>libx264</h3>
+      <p>CPU 软编码 · 兜底回退</p>
+    </div>
+  </div>
+</section>
+
+<!-- Download -->
+<section class="download" id="download">
+  <div class="download-inner">
+    <div class="section-tag" style="text-align:center;display:block">DOWNLOAD</div>
+    <h2 class="section-title" style="text-align:center">立即下载 <span style="color:var(--pri)">开始使用</span></h2>
+    <p class="section-desc" style="text-align:center;margin-left:auto;margin-right:auto">Windows 便携版 · 双击即用 · 完全免费 · 开源</p>
+    <div class="dl-grid">
+      <div class="dl-card">
+        <div class="dl-icon">🪟</div>
+        <h3>Windows 便携版</h3>
+        <p>双击启动，无需配置</p>
+        <a href="https://github.com/" target="_blank">前往下载</a>
+      </div>
+      <div class="dl-card">
+        <div class="dl-icon">🧩</div>
+        <h3>浏览器扩展</h3>
+        <p>Chrome / Edge MV3</p>
+        <a href="https://github.com/" target="_blank">安装扩展</a>
+      </div>
+      <div class="dl-card">
+        <div class="dl-icon">📦</div>
+        <h3>源码仓库</h3>
+        <p>GitHub · MIT 协议</p>
+        <a href="https://github.com/" target="_blank">查看源码</a>
+      </div>
+    </div>
+    <p style="margin-top:24px;font-size:.82rem;color:var(--sub)">
+      v3.1 · 修复 CDN 断流后 ffmpeg 僵死问题 · 新增后台自动清理线程
+    </p>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section class="section" id="faq">
+  <div class="section-tag">FAQ</div>
+  <h2 class="section-title" style="text-align:center">常见 <span style="color:var(--pri)">问题</span></h2>
+  <p class="section-desc" style="text-align:center;margin-left:auto;margin-right:auto">有问题？先看这里</p>
+  <div class="faq-list" id="faqList">
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">延迟播放是什么意思？<span class="arrow">▼</span></div>
+      <div class="faq-a"><div class="faq-a-inner">就是让你看到的直播画面比真实直播滞后一段时间。比如设置 60 秒延迟，你看的是 60 秒前的画面。适用于不想被解说剧透、想回看精彩瞬间、或需要剪辑片段的场景。</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">需要什么环境？<span class="arrow">▼</span></div>
+      <div class="faq-a"><div class="faq-a-inner">最低只需 Python 3.9+ 和 FFmpeg 即可使用 B站直播源。咪咕/飞速源需要额外安装 Node.js。Windows 用户双击「安装依赖.bat」自动搞定一切。</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">浏览器扩展安全吗？<span class="arrow">▼</span></div>
+      <div class="faq-a"><div class="faq-a-inner">完全安全。扩展只连接 127.0.0.1（本机），不接触任何账号密码。它只是在已登录的页面中发现 FLV/HLS 视频流 URL，然后转发给本地服务。所有数据都在你电脑上处理。</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">支持 DRM 加密的直播流吗？<span class="arrow">▼</span></div>
+      <div class="faq-a"><div class="faq-a-inner">不支持。DRM 加密流（如部分付费赛事）无法被捕获和转发。扩展只能发现页面中以明文 FLV/HLS 形式传输的直播流。</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">可以分享给别人用吗？<span class="arrow">▼</span></div>
+      <div class="faq-a"><div class="faq-a-inner">可以！整个文件夹复制给任何人，对方只需双击「安装依赖.bat」（首次）和「启动服务.bat」（每次使用），无需任何配置修改。</div></div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q" onclick="toggleFaq(this)">和直接用播放器看直播有什么区别？<span class="arrow">▼</span></div>
+      <div class="faq-a"><div class="faq-a-inner">普通播放器看的是实时直播流，无法回退。延迟播放器在本地缓存直播分片，让你可以自由选择"看多少秒前的画面"，还能精确到 0.25 秒微调进度，相当于给直播加了个可控的时移功能。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <img src="logo.png" alt="logo">
+        <div class="footer-brand-text">
+          <h3>直播延迟播放器</h3>
+          <p>任意直播源延迟观看 · 纯本地运行 · 开源免费</p>
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="#features">功能</a>
+        <a href="#how">原理</a>
+        <a href="#platforms">支持平台</a>
+        <a href="#extension">浏览器扩展</a>
+        <a href="#download">下载</a>
+        <a href="#faq">FAQ</a>
+      </div>
+    </div>
+    <!-- Sister product -->
+    <div class="footer-sister">
+      <div class="avatar">⚽</div>
+      <div class="footer-sister-info">
+        <h4><a href="https://www.足球闹钟.top/" target="_blank">足球闹钟 App</a> — 2026世界杯赛事提醒</h4>
+        <p>覆盖48国104场对决，智能闹钟精准推送，实时比分同步更新。一键写入系统日历，八层防杀不遗漏。40MB极致轻量，完全免费无广告。</p>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>© 2026 直播延迟播放器 · <a href="https://www.足球闹钟.top/" target="_blank">足球闹钟</a> · MIT 开源协议</p>
+    </div>
+  </div>
+</footer>
+
+<script>
+// FAQ toggle
+function toggleFaq(el){
+  var item=el.parentElement;
+  var isOpen=item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(function(f){f.classList.remove('open')});
+  if(!isOpen){item.classList.add('open')}
+}
+
+// Nav scroll effect
+var lastScroll=0;
+window.addEventListener('scroll',function(){
+  var nav=document.querySelector('.nav');
+  var y=window.scrollY;
+  if(y>50){nav.style.boxShadow='0 2px 20px rgba(0,0,0,.3)'}else{nav.style.boxShadow='none'}
+  lastScroll=y;
+});
+
+// Smooth anchor (native scroll-behavior handles it, but add offset for fixed nav)
+document.querySelectorAll('a[href^="#"]').forEach(function(a){
+  a.addEventListener('click',function(e){
+    var href=this.getAttribute('href');
+    if(href.length>1){
+      var el=document.querySelector(href);
+      if(el){
+        e.preventDefault();
+        var top=el.getBoundingClientRect().top+window.scrollY-60;
+        window.scrollTo({top:top,behavior:'smooth'});
+      }
+    }
+  });
+});
+</script>
+</body>
+</html>
